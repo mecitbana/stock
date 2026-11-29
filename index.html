@@ -183,6 +183,19 @@ video{width:100%;border-radius:18px;background:#000}
 .mi>i{width:100%;height:auto;aspect-ratio:4/3;border-radius:14px;font-size:34px}
 .mi .mt{padding:0 6px 4px;color:var(--ink)}.mi .mt b{font-size:15px}.mi .mt small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:2px}
 .mitems{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.anf .anrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}.anper{font-size:13px;margin:2px 0 0}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}.key.dash{height:0;border-top:3px dashed}
+.ankpi{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.kpi.an{text-align:start;cursor:pointer;border:2px solid transparent;font:inherit}.kpi.an.on{border-color:#0083a8;background:#eef8fb}
+.kpi small{display:block;font-size:12px;color:var(--mut);margin-top:4px}.kpi b{font-size:28px}
+.dl{font-size:12px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--deep);white-space:nowrap;margin-inline-start:4px}.dl.g{background:var(--grnbg);color:var(--grn)}.dl.b{background:var(--redbg);color:var(--red)}.dl.up{background:#e3f1f7;color:#0083a8}
+.lcw{direction:ltr}svg.lc{width:100%;height:240px;display:block;touch-action:none}svg.lc .gl{stroke:#e3ecef;stroke-width:1}svg.lc .ax{fill:#7d959b;font-size:11px;font-family:var(--sans)}svg.lc .xh{stroke:#173f48;stroke-width:1;opacity:.35}
+.hb .hbr{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 4px;border-radius:10px}.hb .hbr:hover{background:var(--bg)}
+.hn{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbars{display:flex;flex-direction:column;gap:3px}.hbars i{display:block;height:10px;border-radius:0 4px 4px 0;min-width:2px}[dir=rtl] .hbars i{border-radius:4px 0 0 4px}.hbars i.p{height:5px;opacity:.9}
+.hv{font-size:13px;white-space:nowrap;text-align:end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.antip{position:fixed;z-index:99;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(23,63,72,.15);font-size:13px;pointer-events:none;display:none;max-width:260px}
+.antip small{color:var(--mut);display:block;margin-bottom:4px}.antip div{display:flex;gap:6px;align-items:center}.antip i{display:inline-block;width:14px;height:3px;border-radius:2px}.antip i.dash{height:0;border-top:3px dashed;background:none}
+@media(max-width:600px){.hb .hbr{grid-template-columns:minmax(0,1fr) auto}.hbars{grid-column:1/-1;order:3}}
 .card.dr{border:2px solid #bfe9cf}.drh b{display:flex;gap:8px;align-items:center;color:#128c4a;font-size:17px}.drh small{display:block;margin:4px 0 10px;font-size:13px}
 .dri{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}.dri small.ok{color:var(--grn);font-weight:600}.dri small.pend{color:var(--amb);font-weight:600}
 pre.rpt{white-space:pre-wrap;font-family:var(--sans);background:var(--bg);border-radius:14px;padding:14px;max-height:55vh;overflow:auto;font-size:14px;line-height:1.6}
@@ -306,7 +319,127 @@ Object.assign(L.tr,{undo:'Geri al',undoQ:'Bu hareket geri alınsın mı? Miktarl
 Object.assign(L.ar,{dr:'التقارير اليومية',drS:'تُجهَّز تلقائياً كل يوم — يرسلها المدير لمجموعة واتساب',drToday:'تقرير اليوم جاهز',drPending:'لم يُرسل بعد',drSent:'أُرسل',drBy:'بواسطة',drLow:'النواقص',drExp:'المنتهي وقرب الانتهاء',drAct:'حركة الأمس',drAll:'إرسال الكل',drSend:'إرسال',drResend:'إعادة إرسال',drNotify:'تقرير المخزن اليومي جاهز — اضغط للإرسال',drHour:'ساعة تجهيز التقرير اليومي',drHourS:'يُجهَّز التقرير تلقائياً في هذه الساعة (على أي جهاز مفتوح عليه التطبيق، مثل تابلت المخزن)',drLater:'لاحقاً',drOpen:'فتح التقرير',rActT:'حركة المخزن أمس',rUse:'سحب',rWaste:'هدر',rIn:'استلام',rNoAct:'لا توجد حركات',notifOn:'تفعيل إشعارات الجهاز',notifOk:'الإشعارات مفعّلة على هذا الجهاز',drCount:'{n} عنصر'});
 Object.assign(L.en,{dr:'Daily reports',drS:'Prepared automatically every day — the manager sends them to the WhatsApp group',drToday:'Today\'s report is ready',drPending:'not sent yet',drSent:'sent',drBy:'by',drLow:'Low stock',drExp:'Expired & expiring',drAct:'Yesterday\'s activity',drAll:'Send all',drSend:'Send',drResend:'Resend',drNotify:'Daily stockroom report is ready — tap to send',drHour:'Daily report hour',drHourS:'The report is prepared automatically at this hour (on any device with the app open, e.g. the stockroom tablet)',drLater:'Later',drOpen:'Open report',rActT:'Stockroom activity yesterday',rUse:'used',rWaste:'waste',rIn:'received',rNoAct:'no movements',notifOn:'Enable device notifications',notifOk:'Notifications are on for this device',drCount:'{n} items'});
 Object.assign(L.tr,{dr:'Günlük raporlar',drS:'Her gün otomatik hazırlanır — yönetici WhatsApp grubuna gönderir',drToday:'Bugünün raporu hazır',drPending:'henüz gönderilmedi',drSent:'gönderildi',drBy:'gönderen',drLow:'Eksikler',drExp:'SKT geçmiş ve yaklaşan',drAct:'Dünkü hareketler',drAll:'Hepsini gönder',drSend:'Gönder',drResend:'Tekrar gönder',drNotify:'Günlük depo raporu hazır — göndermek için dokunun',drHour:'Günlük rapor saati',drHourS:'Rapor bu saatte otomatik hazırlanır (uygulamanın açık olduğu herhangi bir cihazda)',drLater:'Sonra',drOpen:'Raporu aç',rActT:'Dünkü depo hareketleri',rUse:'tüketim',rWaste:'fire',rIn:'giriş',rNoAct:'hareket yok',notifOn:'Cihaz bildirimlerini aç',notifOk:'Bu cihazda bildirimler açık',drCount:'{n} kalem'});
-const APPV='2.7.0';
+Object.assign(L.ar,{an:'تحليل الاستخدام',anS:'اختر الفترة والمقارنة — كل الأرقام تتحدث فوراً',per:'الفترة',cmp:'مقارنة مع',pW:'هذا الأسبوع',pM:'هذا الشهر',pLM:'الشهر الماضي',p30:'آخر 30 يوم',p90:'آخر 90 يوم',pY:'هذه السنة',pC:'فترة مخصصة',cPrev:'الفترة السابقة',cYear:'نفس الفترة العام الماضي',cNone:'بدون مقارنة',from:'من',to:'إلى',allProd:'كل المنتجات',mIn:'المشتريات (استلام)',mUse:'الاستهلاك',mWaste:'الهدر والتالف',mRet:'المرتجع',top:'الأكثر',trend:'الاتجاه عبر الزمن',byCat:'حسب الفئة',byUser:'حسب الموظف',cmpTable:'مقارنة تفصيلية لكل صنف',cur:'الحالية',prev:'المقارنة',chg:'التغيّر',moves:'حركات',items:'أصناف',val:'القيمة',noData:'لا توجد بيانات في هذه الفترة',unitsMix:'وحدات مختلفة — الرسم يعرض عدد الحركات (أو القيمة إن أُدخل سعر الوحدة). اختر منتجاً واحداً لرؤية الكميات.',wasteRate:'نسبة الهدر من الاستهلاك',expAn:'تصدير التحليل Excel',newIt:'جديد'});
+Object.assign(L.en,{an:'Usage analytics',anS:'Pick a period and a comparison — every number updates instantly',per:'Period',cmp:'Compare with',pW:'This week',pM:'This month',pLM:'Last month',p30:'Last 30 days',p90:'Last 90 days',pY:'This year',pC:'Custom',cPrev:'Previous period',cYear:'Same period last year',cNone:'No comparison',from:'From',to:'To',allProd:'All products',mIn:'Purchases (received)',mUse:'Consumption',mWaste:'Waste & damaged',mRet:'Returns',top:'Top',trend:'Trend over time',byCat:'By category',byUser:'By staff member',cmpTable:'Detailed comparison per item',cur:'Current',prev:'Comparison',chg:'Change',moves:'movements',items:'items',val:'Value',noData:'No data in this period',unitsMix:'Mixed units — the chart shows the number of movements (or value if unit cost is set). Pick one product to see quantities.',wasteRate:'Waste as % of consumption',expAn:'Export analytics Excel',newIt:'new'});
+Object.assign(L.tr,{an:'Kullanım analizi',anS:'Dönem ve karşılaştırma seçin — tüm sayılar anında güncellenir',per:'Dönem',cmp:'Karşılaştır',pW:'Bu hafta',pM:'Bu ay',pLM:'Geçen ay',p30:'Son 30 gün',p90:'Son 90 gün',pY:'Bu yıl',pC:'Özel',cPrev:'Önceki dönem',cYear:'Geçen yıl aynı dönem',cNone:'Karşılaştırma yok',from:'Başlangıç',to:'Bitiş',allProd:'Tüm ürünler',mIn:'Alımlar (giriş)',mUse:'Tüketim',mWaste:'Fire ve hasarlı',mRet:'İadeler',top:'En çok',trend:'Zaman içinde eğilim',byCat:'Kategoriye göre',byUser:'Personele göre',cmpTable:'Kalem bazında ayrıntılı karşılaştırma',cur:'Mevcut',prev:'Karşılaştırma',chg:'Değişim',moves:'hareket',items:'kalem',val:'Değer',noData:'Bu dönemde veri yok',unitsMix:'Farklı birimler — grafik hareket sayısını (veya birim fiyat girildiyse değeri) gösterir. Miktarları görmek için tek ürün seçin.',wasteRate:'Tüketime göre fire oranı',expAn:'Analizi Excel\'e aktar',newIt:'yeni'});
+const APPV='2.8.0';
+/* ===== usage analytics: dynamic period + comparison ===== */
+const OPEN_NOTES=new Set([L.ar.opening,L.en.opening,L.tr.opening,'رصيد افتتاحي','Opening balance']);
+const isOpening=x=>x.open||OPEN_NOTES.has(x.note)||/^Opening stock/.test(x.note||'');
+const AN_M=[['in','mIn'],['use','mUse'],['waste','mWaste'],['ret','mRet']];
+const C_CUR='#0083a8',C_PREV='#b5651d';
+function anRange(st){
+  const td=todayStr(),d=new Date(td+'T00:00:00');const ymd=x=>{x=new Date(x);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+  let a,b=td;
+  switch(st.p||'pM'){
+    case 'pW':{const k=(d.getDay()+6)%7;a=addDays(td,-k);break}
+    case 'pM':a=td.slice(0,8)+'01';break;
+    case 'pLM':{const x=new Date(d.getFullYear(),d.getMonth()-1,1),y=new Date(d.getFullYear(),d.getMonth(),0);a=ymd(x);b=ymd(y);break}
+    case 'p30':a=addDays(td,-29);break;
+    case 'p90':a=addDays(td,-89);break;
+    case 'pY':a=td.slice(0,4)+'-01-01';break;
+    case 'pC':a=st.from||addDays(td,-29);b=st.to||td;if(a>b)[a,b]=[b,a];break}
+  const len=Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)+1;
+  let ca=null,cb=null;
+  if((st.c||'cPrev')==='cPrev'){cb=addDays(a,-1);ca=addDays(cb,-(len-1));if(st.p==='pM'||st.p==='pLM'){const x=new Date(a+'T00:00:00');const pa=new Date(x.getFullYear(),x.getMonth()-1,1);ca=ymd(pa);cb=addDays(ca,len-1)}}
+  else if(st.c==='cYear'){const sh=s=>(+s.slice(0,4)-1)+s.slice(4);ca=sh(a);cb=sh(b)}
+  return {a,b,len,ca,cb};
+}
+function anAgg(a,b,cat,mid){
+  const out={};const mv=list('moves').filter(x=>x.date>=a&&x.date<=b&&['in','use','waste','ret'].includes(x.type)&&!(x.type==='in'&&isOpening(x)));
+  for(const x of mv){const m=DB.materials[x.mid];if(!m)continue;if(cat&&m.cat!==cat)continue;if(mid&&x.mid!==mid)continue;
+    const r=out[x.mid]=out[x.mid]||{m,in:0,use:0,waste:0,ret:0,n:{in:0,use:0,waste:0,ret:0},v:{in:0,use:0,waste:0,ret:0}};
+    r[x.type]+=x.qty;r.n[x.type]++;r.v[x.type]+=x.qty*num(m.cost)}
+  return {rows:out,moves:mv.filter(x=>{const m=DB.materials[x.mid];return m&&(!cat||m.cat===cat)&&(!mid||x.mid===mid)})};
+}
+const pct=(c,p)=>p>0?Math.round((c-p)/p*100):(c>0?null:0);
+const dTag=(c,p,good)=>{const v=pct(c,p);if(v===null)return `<span class="dl up">${t('newIt')}</span>`;if(!v)return `<span class="dl">0%</span>`;const up=v>0;const cls=good===undefined?'':(up===good?'g':'b');return `<span class="dl ${cls}">${up?'▲':'▼'} ${Math.abs(v)}%</span>`};
+let anTip=null;function tip(e,html){if(!anTip){anTip=document.createElement('div');anTip.className='antip';document.body.appendChild(anTip)}if(!html){anTip.style.display='none';return}anTip.innerHTML=html;anTip.style.display='block';const r=anTip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;anTip.style.left=x+'px';anTip.style.top=y+'px'}
+function lineChart(pts,hasPrev,fmtV){
+  const W=760,H=220,P={l:44,r:12,t:12,b:28};const n=pts.length;if(!n)return '';
+  const mx=Math.max(1,...pts.map(p=>Math.max(p.c,hasPrev?p.p:0)));const nice=x=>{const e=10**Math.floor(Math.log10(x));return Math.ceil(x/e)*e};const ym=nice(mx);
+  const X=i=>P.l+(n===1?(W-P.l-P.r)/2:i*(W-P.l-P.r)/(n-1)),Y=v=>H-P.b-(v/ym)*(H-P.t-P.b);
+  const path=k=>pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[k]).toFixed(1)).join(' ');
+  const ticks=[0,.5,1].map(f=>ym*f);const step=Math.max(1,Math.ceil(n/8));
+  return `<svg class="lc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-n="${n}">
+   ${ticks.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${P.l-6}" y="${Y(v)+4}" class="ax" text-anchor="end">${fmtV(v)}</text>`).join('')}
+   ${pts.map((p,i)=>i%step===0||(i===n-1&&(n-1)%step>=step/2)?`<text x="${X(i)}" y="${H-8}" class="ax" text-anchor="middle">${esc(p.l)}</text>`:'').join('')}
+   ${hasPrev?`<path d="${path('p')}" fill="none" stroke="${C_PREV}" stroke-width="2" stroke-dasharray="5 4"/>`:''}
+   <path d="${path('c')}" fill="none" stroke="${C_CUR}" stroke-width="2.5"/>
+   ${n<=40?pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.c)}" r="3.5" fill="${C_CUR}" stroke="#fff" stroke-width="2"/>`).join(''):''}
+   <line class="xh" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" style="display:none"/>
+   <rect class="hit" x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
+}
+function bindLine(el,pts,hasPrev,fmtV,labC,labP){
+  const sv=el.querySelector('svg.lc');if(!sv)return;const hit=sv.querySelector('.hit'),xh=sv.querySelector('.xh');const n=pts.length;const W=760,P={l:44,r:12};
+  hit.onpointermove=e=>{const b=sv.getBoundingClientRect();let fx=(e.clientX-b.left)/b.width*W;const i=Math.max(0,Math.min(n-1,Math.round((fx-P.l)/((W-P.l-P.r)/Math.max(1,n-1)))));const x=n===1?(W-P.l-P.r)/2+P.l:P.l+i*(W-P.l-P.r)/(n-1);
+    xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.style.display='';const p=pts[i];
+    tip(e,`<small>${esc(p.l)}</small><div><i style="background:${C_CUR}"></i><b>${fmtV(p.c)}</b> ${esc(labC)}</div>${hasPrev?`<div><i class="dash" style="border-color:${C_PREV}"></i><b>${fmtV(p.p)}</b> ${esc(labP)}${p.pl?' · '+esc(p.pl):''}</div>`:''}`)};
+  hit.onpointerleave=()=>{xh.style.display='none';tip(null)};
+}
+function anView(el){
+  const st=vstate.an=vstate.an||{p:'pM',c:'cPrev',m:'use'};const cats=S().cats||DEF_CATS;
+  const R=anRange(st);const hasPrev=!!R.ca;
+  const A=anAgg(R.a,R.b,st.cat,st.mid),B=hasPrev?anAgg(R.ca,R.cb,st.cat,st.mid):{rows:{},moves:[]};
+  const anyCost=list('materials').some(m=>num(m.cost)>0);const one=st.mid?get('materials',st.mid):null;
+  const tot=(G,k)=>Object.values(G.rows).reduce((s,r)=>({q:s.q+r[k],n:s.n+r.n[k],v:s.v+r.v[k],i:s.i+(r[k]>0?1:0)}),{q:0,n:0,v:0,i:0});
+  const mk=st.m;const mLab=t(AN_M.find(x=>x[0]===mk)[1]);
+  const meas=(T)=>one?T.q:anyCost?T.v:T.n;
+  const fmtV=v=>one?fmt(v)+' '+one.unit:anyCost?'₺'+fmt(Math.round(v)):fmt(v);
+  const perLab=`${R.a} → ${R.b}`,cmpLab=hasPrev?`${R.ca} → ${R.cb}`:'';
+  const ids=new Set([...Object.keys(A.rows),...Object.keys(B.rows)]);
+  const rowsAll=[...ids].map(id=>({m:(A.rows[id]||B.rows[id]).m,a:A.rows[id]||{in:0,use:0,waste:0,ret:0,v:{in:0,use:0,waste:0,ret:0}},b:B.rows[id]||{in:0,use:0,waste:0,ret:0,v:{in:0,use:0,waste:0,ret:0}}}));
+  const good={in:undefined,use:undefined,waste:false,ret:false};
+  // top items
+  const top=rowsAll.filter(r=>r.a[mk]>0||r.b[mk]>0).sort((x,y)=>(anyCost?y.a.v[mk]-x.a.v[mk]:0)||y.a[mk]-x.a[mk]).slice(0,10);
+  // trend buckets
+  const bucket=R.len<=45?'d':R.len<=200?'w':'m';
+  const bKey=(d,base)=>{if(bucket==='d')return d;if(bucket==='w'){const k=Math.floor((new Date(d+'T00:00:00')-new Date(base+'T00:00:00'))/864e5/7);return 'w'+k}return d.slice(0,7)};
+  const keys=[];{let d=R.a;while(d<=R.b){const k=bKey(d,R.a);if(!keys.includes(k))keys.push(k);d=addDays(d,1)}}
+  const lab=k=>bucket==='d'?k.slice(5):bucket==='w'?addDays(R.a,+k.slice(1)*7).slice(5):k;
+  const val=x=>one?x.qty:anyCost?x.qty*num(DB.materials[x.mid].cost):1;
+  const series=(mv,base,off)=>{const o={};mv.filter(x=>x.type===mk&&!(x.type==='in'&&isOpening(x))).forEach(x=>{let d=x.date;if(off)d=addDays(d,off);const k=bKey(d,base);o[k]=(o[k]||0)+val(x)});return o};
+  const off=hasPrev?Math.round((new Date(R.a+'T00:00:00')-new Date(R.ca+'T00:00:00'))/864e5):0;
+  const sc=series(A.moves,R.a,0),sp=hasPrev?series(B.moves,R.a,off):{};
+  const pts=keys.map(k=>({l:lab(k),c:sc[k]||0,p:sp[k]||0}));
+  // by category / by user
+  const catAgg={};rowsAll.forEach(r=>{const c=r.m.cat;catAgg[c]=catAgg[c]||{a:0,b:0,i:0};catAgg[c].a+=anyCost?r.a.v[mk]:r.a[mk]>0?1:0;catAgg[c].b+=anyCost?r.b.v[mk]:r.b[mk]>0?1:0});
+  const userAgg={};A.moves.filter(x=>x.type===mk).forEach(x=>{const u=x.uname||'—';userAgg[u]=userAgg[u]||{n:0,v:0};userAgg[u].n++;userAgg[u].v+=x.qty*num(DB.materials[x.mid]?.cost)});
+  const Tu=tot(A,'use'),Tw=tot(A,'waste'),Tup=tot(B,'use'),Twp=tot(B,'waste');
+  const wr=(w,u)=>u.n?Math.round(w.n/u.n*1000)/10:0;
+  const opts=(arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${t(l)}</option>`).join('');
+  el.innerHTML=head(t('an'),t('anS'),`<div class="row noprint"><button class="btn" id="anx">${t('expAn')}</button><button class="btn" onclick="window.print()">${t('print')}</button></div>`)+
+  `<div class="card anf noprint"><div class="anrow">
+    <label>${t('per')}<select id="a_p">${opts([['pW','pW'],['pM','pM'],['pLM','pLM'],['p30','p30'],['p90','p90'],['pY','pY'],['pC','pC']],st.p)}</select></label>
+    ${st.p==='pC'?`<label>${t('from')}<input type="date" id="a_f" value="${R.a}"></label><label>${t('to')}<input type="date" id="a_t" value="${R.b}"></label>`:''}
+    <label>${t('cmp')}<select id="a_c">${opts([['cPrev','cPrev'],['cYear','cYear'],['cNone','cNone']],st.c)}</select></label>
+    <label>${t('category')}<select id="a_cat"><option value="">${t('allCats')}</option>${cats.map(c=>`<option ${st.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label>${t('material')}<select id="a_mid"><option value="">${t('allProd')}</option>${list('materials').filter(m=>!st.cat||m.cat===st.cat).sort(byCat).map(m=>`<option value="${m.id}" ${st.mid===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label></div>
+    <p class="sub anper"><span class="key" style="background:${C_CUR}"></span><b>${t('cur')}:</b> ${perLab}${hasPrev?` &nbsp; <span class="key dash" style="border-color:${C_PREV}"></span><b>${t('prev')}:</b> ${cmpLab}`:''}</p></div>
+  <div class="grid ankpi">${AN_M.map(([k,l])=>{const a=tot(A,k),b=tot(B,k);return `<button class="kpi an ${mk===k?'on':''}" data-am="${k}"><span>${t(l)}</span><b>${fmtV(meas(a))}</b><small>${a.i} ${t('items')} · ${a.n} ${t('moves')}</small>${hasPrev?`<small>${t('prev')}: ${fmtV(meas(b))} ${dTag(meas(a),meas(b),good[k])}</small>`:''}</button>`}).join('')}
+    <div class="kpi"><span>${t('wasteRate')}</span><b>${wr(Tw,Tu)}%</b>${hasPrev?`<small>${t('prev')}: ${wr(Twp,Tup)}%</small>`:''}</div></div>
+  ${!one&&!anyCost?`<p class="sub" style="font-size:13px;margin:4px 2px 12px">ℹ️ ${t('unitsMix')}</p>`:''}
+  <div class="card"><h2>${t('trend')} — ${mLab}</h2>${A.moves.length||B.moves.length?`<div class="lcw">${lineChart(pts,hasPrev,fmtV)}</div>`:`<p class="sub">${t('noData')}</p>`}</div>
+  <div class="card"><h2>${t('top')} — ${mLab}</h2>${top.length?`<div class="hb">${(()=>{const mx=Math.max(1,...top.map(r=>Math.max(anyCost?r.a.v[mk]:r.a[mk],hasPrev?(anyCost?r.b.v[mk]:r.b[mk]):0)));
+     return top.map((r,i)=>{const ca=anyCost?r.a.v[mk]:r.a[mk],cb=anyCost?r.b.v[mk]:r.b[mk];const va=anyCost?'₺'+fmt(Math.round(ca)):fmt(r.a[mk])+' '+r.m.unit,vb=anyCost?'₺'+fmt(Math.round(cb)):fmt(r.b[mk])+' '+r.m.unit;
+      return `<div class="hbr" data-tip="${i}"><span class="hn">${esc(r.m.name)}</span><span class="hbars"><i style="width:${ca/mx*100}%;background:${C_CUR}"></i>${hasPrev?`<i class="p" style="width:${cb/mx*100}%;background:${C_PREV}"></i>`:''}</span><span class="hv"><b>${va}</b>${hasPrev?dTag(ca,cb,good[mk]):''}</span></div>`}).join('')})()}</div>`:`<p class="sub">${t('noData')}</p>`}</div>
+  <div class="grid2"><div class="card"><h2>${t('byCat')}</h2>${Object.values(catAgg).some(v=>v.a||v.b)?`<table class="stack"><thead><tr><th>${t('category')}</th><th class="n">${t('cur')}</th>${hasPrev?`<th class="n">${t('prev')}</th><th class="n">${t('chg')}</th>`:''}</tr></thead><tbody>${Object.entries(catAgg).filter(([,v])=>v.a||v.b).sort((a,b)=>b[1].a-a[1].a).map(([c,v])=>`<tr><td><b>${esc(c)}</b></td><td class="n">${anyCost?'₺'+fmt(Math.round(v.a)):v.a+' '+t('items')}</td>${hasPrev?`<td class="n">${anyCost?'₺'+fmt(Math.round(v.b)):v.b+' '+t('items')}</td><td class="n">${dTag(v.a,v.b,good[mk])}</td>`:''}</tr>`).join('')}</tbody></table>`:`<p class="sub">${t('noData')}</p>`}</div>
+   <div class="card"><h2>${t('byUser')} — ${mLab}</h2>${Object.keys(userAgg).length?`<table class="stack"><thead><tr><th>${t('by')}</th><th class="n">${t('moves')}</th>${anyCost?`<th class="n">${t('val')}</th>`:''}</tr></thead><tbody>${Object.entries(userAgg).sort((a,b)=>b[1].n-a[1].n).map(([u,v])=>`<tr><td><b>${esc(u)}</b></td><td class="n">${v.n}</td>${anyCost?`<td class="n">₺${fmt(Math.round(v.v))}</td>`:''}</tr>`).join('')}</tbody></table>`:`<p class="sub">${t('noData')}</p>`}</div></div>
+  <div class="card"><h2>${t('cmpTable')}</h2><div class="scroll"><table class="stack"><thead><tr><th>${t('material')}</th>${AN_M.map(([k,l])=>`<th class="n">${t(l)}</th>`).join('')}</tr></thead><tbody>
+   ${rowsAll.sort((x,y)=>byCat(x.m,y.m)).map(r=>`<tr><td><b>${esc(r.m.name)}</b><small class="sub" style="display:block">${esc(r.m.cat)} · ${esc(r.m.unit)}</small></td>${AN_M.map(([k])=>`<td class="n">${r.a[k]||r.b[k]?`<b>${fmt(r.a[k])}</b>${hasPrev?`<small class="sub" style="display:block">${fmt(r.b[k])} ${dTag(r.a[k],r.b[k],good[k])}</small>`:''}`:'<span class="sub">—</span>'}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="5">${emptyH()}</td></tr>`}</tbody></table></div></div>`;
+  const re=()=>render();
+  el.querySelector('#a_p').onchange=e=>{st.p=e.target.value;re()};el.querySelector('#a_c').onchange=e=>{st.c=e.target.value;re()};
+  el.querySelector('#a_cat').onchange=e=>{st.cat=e.target.value;st.mid='';re()};el.querySelector('#a_mid').onchange=e=>{st.mid=e.target.value;re()};
+  el.querySelector('#a_f')&&(el.querySelector('#a_f').onchange=e=>{st.from=e.target.value;st.to=el.querySelector('#a_t').value;re()});el.querySelector('#a_t')&&(el.querySelector('#a_t').onchange=e=>{st.to=e.target.value;st.from=el.querySelector('#a_f').value;re()});
+  el.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{st.m=b.dataset.am;re()});
+  bindLine(el,pts.map((p,i)=>({...p,pl:hasPrev&&bucket==='d'?addDays(R.ca,i).slice(5):''})),hasPrev,fmtV,t('cur'),t('prev'));
+  el.querySelectorAll('[data-tip]').forEach(d=>{const r=top[+d.dataset.tip];d.onpointermove=e=>tip(e,`<small>${esc(r.m.name)}</small><div><i style="background:${C_CUR}"></i><b>${fmt(r.a[mk])} ${esc(r.m.unit)}</b> ${t('cur')}</div>${hasPrev?`<div><i style="background:${C_PREV}"></i><b>${fmt(r.b[mk])} ${esc(r.m.unit)}</b> ${t('prev')}</div>`:''}`);d.onpointerleave=()=>tip(null)});
+  el.querySelector('#anx').onclick=()=>{if(!window.XLSX)return toast('Excel library not loaded');const wb=XLSX.utils.book_new();
+    const sh=rowsAll.sort((x,y)=>byCat(x.m,y.m)).map(r=>{const o={Material:r.m.name,Category:r.m.cat,Unit:r.m.unit};AN_M.forEach(([k])=>{o[L.en[{in:'mIn',use:'mUse',waste:'mWaste',ret:'mRet'}[k]]+' ('+perLab+')']=r.a[k];if(hasPrev){o[L.en[{in:'mIn',use:'mUse',waste:'mWaste',ret:'mRet'}[k]]+' ('+cmpLab+')']=r.b[k]}});return o});
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sh),'Comparison');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(A.moves.filter(x=>['use','waste','ret','in'].includes(x.type)).map(x=>({Date:x.date,Material:DB.materials[x.mid]?.name,Type:L.en.mt[x.type],Quantity:x.qty,Unit:DB.materials[x.mid]?.unit,By:x.uname,Destination:x.dest,Note:x.note}))),'Movements');
+    XLSX.writeFile(wb,`shopresso-analytics-${R.a}_${R.b}.xlsx`)};
+}
 /* ===== daily reports: prepared automatically, sent by the manager via WhatsApp ===== */
 function actReport(day){
   const mv=list('moves').filter(x=>x.date===day&&['use','waste','in'].includes(x.type));
@@ -1009,14 +1142,16 @@ function monthReport(mo){
     r.close=r.open+r.in-r.use-r.waste-r.ret+r.adj;return r});
 }
 V.reports=el=>{
+  const ana=document.createElement('div');anView(ana);
   const st=vstate;const mo=st.month||todayStr().slice(0,7);const rows=monthReport(mo);
   const top=rows.filter(r=>r.use>0).sort((a,b)=>b.use*(b.m.cost||1)-a.use*(a.m.cost||1)).slice(0,8);const mx=Math.max(1,...top.map(r=>r.use));
   el.innerHTML=head(t('reports'),'',`<div class="row noprint"><input id="fm" type="month" value="${mo}"><button class="btn" id="xl">${t('expXlsx')}</button><button class="btn" onclick="window.print()">${t('print')}</button></div>`)+
   (top.length?`<div class="card"><h2>${t('topUse')}</h2><div class="bars">${top.map(r=>`<div class="b"><span>${esc(r.m.name)}</span><div style="width:${r.use/mx*100}%"></div><span>${fmt(r.use)} ${esc(r.m.unit)}</span></div>`).join('')}</div></div>`:'')+
   `<div class="card"><div class="scroll"><table><thead><tr><th>${t('material')}</th><th>${t('unit')}</th><th class="n">${t('opening')}</th><th class="n">${t('received')}</th><th class="n">${t('consumed')}</th><th class="n">${t('wasted')}</th><th class="n">${t('returned')}</th><th class="n">${t('adjust')}</th><th class="n">${t('closing')}</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.m.unit)}</td>${['open','in','use','waste','ret','adj','close'].map(k=>`<td class="n">${fmt(r[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="9" class="sub">${t('empty')}</td></tr>`}</tbody></table></div></div>`;
+  el.insertAdjacentElement('afterbegin',ana);
   if(isAdmin()){const rs=list('reports').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-    el.insertAdjacentHTML('afterbegin',`<div class="card"><h2>${t('dr')}</h2><p class="sub" style="margin-top:-6px">${t('drS')}</p>${rs.length?'':`<button class="btn" id="mkdr">${t('drToday')} ↻</button>`}</div>`+rs.map(r=>dailyCard(r,true)).join(''));
+    ana.insertAdjacentHTML('afterend',`<div class="card"><h2>${t('dr')}</h2><p class="sub" style="margin-top:-6px">${t('drS')}</p>${rs.length?'':`<button class="btn" id="mkdr">${t('drToday')} ↻</button>`}</div>`+rs.slice(0,3).map(r=>dailyCard(r,true)).join(''));
     bindDaily(el);$('#mkdr')&&($('#mkdr').onclick=()=>{ensureDaily(true);render()});}
   $('#fm').onchange=e=>{st.month=e.target.value;render()};
   $('#xl').onclick=()=>exportXlsx(mo);
