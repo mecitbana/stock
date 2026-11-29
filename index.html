@@ -196,6 +196,8 @@ video{width:100%;border-radius:18px;background:#000}
 .antip{position:fixed;z-index:99;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(23,63,72,.15);font-size:13px;pointer-events:none;display:none;max-width:260px}
 .antip small{color:var(--mut);display:block;margin-bottom:4px}.antip div{display:flex;gap:6px;align-items:center}.antip i{display:inline-block;width:14px;height:3px;border-radius:2px}.antip i.dash{height:0;border-top:3px dashed;background:none}
 @media(max-width:600px){.hb .hbr{grid-template-columns:minmax(0,1fr) auto}.hbars{grid-column:1/-1;order:3}}
+.invth{display:flex;gap:6px;flex-wrap:wrap}.invth img{width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.invph{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.invph img{width:100%;border-radius:12px;border:1px solid var(--line)}
 .card.dr{border:2px solid #bfe9cf}.drh b{display:flex;gap:8px;align-items:center;color:#128c4a;font-size:17px}.drh small{display:block;margin:4px 0 10px;font-size:13px}
 .dri{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}.dri small.ok{color:var(--grn);font-weight:600}.dri small.pend{color:var(--amb);font-weight:600}
 pre.rpt{white-space:pre-wrap;font-family:var(--sans);background:var(--bg);border-radius:14px;padding:14px;max-height:55vh;overflow:auto;font-size:14px;line-height:1.6}
@@ -204,7 +206,7 @@ pre.rpt{white-space:pre-wrap;font-family:var(--sans);background:var(--bg);border
 .btn.wa{background:#e7f8ee;color:#0f7a40;border-color:#bfe9cf}.btn.wa svg{vertical-align:-3px}
 .berow{display:grid;grid-template-columns:1fr 1.3fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}.berow input{margin:0}.behd{margin-bottom:2px}.behd small{color:var(--mut);font-weight:700;font-size:12px}
 @media(max-width:560px){.berow{grid-template-columns:1fr 1fr}.berow .be_l{grid-column:1}}
-.brow{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 14px 6px;margin-bottom:12px}
+.brow,.bbox{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 14px 6px;margin-bottom:12px}
 .bhd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.bhd b{color:var(--deep)}
 .btn.ai{background:var(--soft);color:var(--deep);border-color:transparent;font-size:13px}
 .btn.ai.busy{opacity:.55;pointer-events:none}.btn.ai.busy svg{animation:spin 1s linear infinite}
@@ -322,7 +324,33 @@ Object.assign(L.tr,{dr:'Günlük raporlar',drS:'Her gün otomatik hazırlanır �
 Object.assign(L.ar,{an:'تحليل الاستخدام',anS:'اختر الفترة والمقارنة — كل الأرقام تتحدث فوراً',per:'الفترة',cmp:'مقارنة مع',pW:'هذا الأسبوع',pM:'هذا الشهر',pLM:'الشهر الماضي',p30:'آخر 30 يوم',p90:'آخر 90 يوم',pY:'هذه السنة',pC:'فترة مخصصة',cPrev:'الفترة السابقة',cYear:'نفس الفترة العام الماضي',cNone:'بدون مقارنة',from:'من',to:'إلى',allProd:'كل المنتجات',mIn:'المشتريات (استلام)',mUse:'الاستهلاك',mWaste:'الهدر والتالف',mRet:'المرتجع',top:'الأكثر',trend:'الاتجاه عبر الزمن',byCat:'حسب الفئة',byUser:'حسب الموظف',cmpTable:'مقارنة تفصيلية لكل صنف',cur:'الحالية',prev:'المقارنة',chg:'التغيّر',moves:'حركات',items:'أصناف',val:'القيمة',noData:'لا توجد بيانات في هذه الفترة',unitsMix:'وحدات مختلفة — الرسم يعرض عدد الحركات (أو القيمة إن أُدخل سعر الوحدة). اختر منتجاً واحداً لرؤية الكميات.',wasteRate:'نسبة الهدر من الاستهلاك',expAn:'تصدير التحليل Excel',newIt:'جديد'});
 Object.assign(L.en,{an:'Usage analytics',anS:'Pick a period and a comparison — every number updates instantly',per:'Period',cmp:'Compare with',pW:'This week',pM:'This month',pLM:'Last month',p30:'Last 30 days',p90:'Last 90 days',pY:'This year',pC:'Custom',cPrev:'Previous period',cYear:'Same period last year',cNone:'No comparison',from:'From',to:'To',allProd:'All products',mIn:'Purchases (received)',mUse:'Consumption',mWaste:'Waste & damaged',mRet:'Returns',top:'Top',trend:'Trend over time',byCat:'By category',byUser:'By staff member',cmpTable:'Detailed comparison per item',cur:'Current',prev:'Comparison',chg:'Change',moves:'movements',items:'items',val:'Value',noData:'No data in this period',unitsMix:'Mixed units — the chart shows the number of movements (or value if unit cost is set). Pick one product to see quantities.',wasteRate:'Waste as % of consumption',expAn:'Export analytics Excel',newIt:'new'});
 Object.assign(L.tr,{an:'Kullanım analizi',anS:'Dönem ve karşılaştırma seçin — tüm sayılar anında güncellenir',per:'Dönem',cmp:'Karşılaştır',pW:'Bu hafta',pM:'Bu ay',pLM:'Geçen ay',p30:'Son 30 gün',p90:'Son 90 gün',pY:'Bu yıl',pC:'Özel',cPrev:'Önceki dönem',cYear:'Geçen yıl aynı dönem',cNone:'Karşılaştırma yok',from:'Başlangıç',to:'Bitiş',allProd:'Tüm ürünler',mIn:'Alımlar (giriş)',mUse:'Tüketim',mWaste:'Fire ve hasarlı',mRet:'İadeler',top:'En çok',trend:'Zaman içinde eğilim',byCat:'Kategoriye göre',byUser:'Personele göre',cmpTable:'Kalem bazında ayrıntılı karşılaştırma',cur:'Mevcut',prev:'Karşılaştırma',chg:'Değişim',moves:'hareket',items:'kalem',val:'Değer',noData:'Bu dönemde veri yok',unitsMix:'Farklı birimler — grafik hareket sayısını (veya birim fiyat girildiyse değeri) gösterir. Miktarları görmek için tek ürün seçin.',wasteRate:'Tüketime göre fire oranı',expAn:'Analizi Excel\'e aktar',newIt:'yeni'});
-const APPV='2.8.0';
+Object.assign(L.ar,{trackDate:'تاريخ بدء التتبع',trackDateS:'تُسجَّل الكميات الحالية كرصيد افتتاحي في نهاية اليوم السابق لهذا التاريخ، فلا تُحسب مشتريات في تقارير الشهر'});
+Object.assign(L.en,{trackDate:'Tracking start date',trackDateS:'Current quantities are recorded as the opening balance at the end of the day before this date, so they are not counted as purchases'});
+Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut miktarlar bu tarihten önceki günün sonunda açılış bakiyesi olarak kaydedilir; alım sayılmaz'});
+Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
+Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
+Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
+const APPV='2.9.0';
+/* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
+let lastInv='';
+async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
+async function invUpload(invId,blobs){
+  if(!cloud)throw new Error(t('invNeedCloud'));const paths=[];
+  for(let i=0;i<blobs.length;i++){const path=`${todayStr().slice(0,7)}/${invId}-${i+1}.jpg`;const {error}=await cloud.storage.from('invoices').upload(path,blobs[i],{contentType:'image/jpeg',upsert:true});if(error)throw error;paths.push(path)}
+  return paths;
+}
+async function invUrls(inv){if(!cloud||!inv.photos?.length)return [];const out=[];for(const p of inv.photos){const {data}=await cloud.storage.from('invoices').createSignedUrl(p,3600);data?.signedUrl&&out.push(data.signedUrl)}return out}
+function invLabel(v){return [v.supplier,v.no?'#'+v.no:'',v.date].filter(Boolean).join(' · ')}
+function invModal(id){
+  const v=get('invoices',id);if(!v)return;const mv=list('moves').filter(x=>x.inv===id);
+  const tot=mv.reduce((a,x)=>a+num(x.price)*x.qty,0);
+  modal(`<h2>🧾 ${t('inv')}</h2><p><b>${esc(v.supplier||'—')}</b>${v.no?` · ${t('invNo')}: <b>${esc(v.no)}</b>`:''}<br><span class="sub">${v.date} · ${esc(v.by||'')}</span></p>
+   <div id="invph" class="invph">${v.photos?.length?`<span class="sub">${t('aiReading').replace('…','')}…</span>`:''}</div>
+   <h3 style="margin:14px 0 6px">${t('invItems')}</h3><table class="stack"><tbody>${mv.map(x=>{const m=DB.materials[x.mid]||{};return `<tr><td><b>${esc(m.name||'')}</b></td><td class="n">${fmt(x.qty)} ${esc(m.unit||'')}</td><td class="n">${x.price?'₺'+fmt(x.price):''}</td></tr>`}).join('')||`<tr><td>${t('empty')}</td></tr>`}</tbody></table>
+   ${tot?`<p style="text-align:end"><b>${t('total')}: ₺${fmt(Math.round(tot*100)/100)}</b></p>`:''}
+   <div class="row"><span class="sp"></span><button class="btn" id="cx">${t('close')}</button></div>`,async()=>{$('#cx').onclick=closeModal;
+    try{const us=await invUrls(v);const box=$('#invph');if(box)box.innerHTML=us.map(u=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt=""></a>`).join('')}catch{const box=$('#invph');if(box)box.textContent=t('invNeedCloud')}});
+}
 /* ===== usage analytics: dynamic period + comparison ===== */
 const OPEN_NOTES=new Set([L.ar.opening,L.en.opening,L.tr.opening,'رصيد افتتاحي','Opening balance']);
 const isOpening=x=>x.open||OPEN_NOTES.has(x.note)||/^Opening stock/.test(x.note||'');
@@ -524,7 +552,7 @@ let lang=lsGet('sr_lang','ar');
 const t=(k,p)=>{let s=L[lang][k]??L.en[k]??k;if(p)for(const x in p)s=s.replace('{'+x+'}',p[x]);return s};
 
 /* ============ store (local + optional Supabase) ============ */
-const COLS=['settings','users','materials','batches','moves','audit','reports'];
+const COLS=['settings','users','materials','batches','moves','audit','reports','invoices'];
 let DB=lsGet('sr_db',null)||{};COLS.forEach(c=>DB[c]=DB[c]||{});
 let queue=lsGet('sr_queue',[]);
 const DEF_CLOUD={url:'https://lylcajytlznjbsixfooz.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx5bGNhanl0bHpuamJzaXhmb296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNzU1MzYsImV4cCI6MjExMDg1MTUzNn0.Qj5TnlsCv8y_zkL0eIiNKKcNwDwbLJ_pCd1FN2Pch74',email:'stockroom@shopresso.app'};
@@ -587,7 +615,7 @@ function stockStatus(m){const q=onHand(m.id);if(q<=0)return['r',t('out')];if(q<=
 function expStatus(b){if(!b.exp)return['m',t('noExpiry')];const d=dayDiff(b.exp),w=num(S().warnDays||7);if(d<0)return['r',t('expired')];if(d<=w)return['a',d===0?t('today'):t('daysLeft',{d})];return['g',t('daysLeft',{d})]}
 function logAudit(action,details){put('audit',{ts:new Date().toISOString(),user:user?.name||'-',action,details})}
 /* apply a movement. returns error string or null */
-function applyMove({type,mid,qty,exp,lot,note,dest,batchId,date}){
+function applyMove({type,mid,qty,exp,lot,note,dest,batchId,date,inv,price}){
   qty=num(qty);if(!(qty>0))return t('required');
   const m=get('materials',mid);if(!m)return t('required');
   const parts=[];
@@ -601,7 +629,8 @@ function applyMove({type,mid,qty,exp,lot,note,dest,batchId,date}){
     if(qty>avail+1e-9)return t('notEnough',{q:fmt(avail)+' '+m.unit})+(expQ?' · '+t('expired')+': '+fmt(expQ)+' '+m.unit:'');
     let left=qty;for(const b of pool){if(left<=1e-9)break;const take=Math.min(b.qty,left);b.qty=Math.round((b.qty-take)*1e6)/1e6;left-=take;put('batches',b);parts.push([b.id,take])}
   }
-  put('moves',{ts:new Date().toISOString(),date:date||todayStr(),type,mid,qty,note:note||'',dest:dest||'',uid:user?.id,uname:user?.name,parts});
+  const mvo={ts:new Date().toISOString(),date:date||todayStr(),type,mid,qty,note:note||'',dest:dest||'',uid:user?.id,uname:user?.name,parts};if(inv)mvo.inv=inv;if(num(price)>0)mvo.price=num(price);
+  put('moves',mvo);
   return null;
 }
 const can=perm=>user&&(user.role==='admin'||(user.role==='staff'&&(user.perms||[]).includes(perm)));
@@ -893,9 +922,18 @@ function receiveForm(mid,preset={}){
    :`<div class="mhead"><span class="mat big">${thumb(m,'background-color:#fff')}</span><div><b>${esc(m.name)}</b><span class="sub">${t('onHand')}: ${fmt(avail)} ${esc(m.unit)}</span></div></div>`}
    <form id="rf2"><div id="rows">${rowH(0)}</div>
    <div class="row" style="margin:4px 0 14px"><button type="button" class="btn" id="addrow">${t('addBatch')}</button><span class="sp"></span><b id="rtot"></b></div>
+   <div class="bbox invbox"><div class="bhd"><b>🧾 ${t('inv')}</b></div>
+    <select id="f_inv"><option value="">${t('invNone')}</option><option value="new">${t('invNew')}</option>${list('invoices').filter(v=>dayDiff(v.date)>=-14).sort((a,b)=>b.date.localeCompare(a.date)||(b._u-a._u)).map(v=>`<option value="${v.id}" ${lastInv===v.id?'selected':''}>${esc(invLabel(v))}</option>`).join('')}</select>
+    <div id="invnew" style="display:none;margin-top:10px"><div class="f2"><label>${t('supplier')}<input id="f_sup" list="suplist" autocomplete="off"><datalist id="suplist">${[...new Set(list('invoices').map(v=>v.supplier).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><label>${t('invNo')}<input id="f_ino"></label></div>
+     <div class="row" style="margin-bottom:8px"><label class="btn p sm" style="margin:0">${icon('cam')} ${t('invPhoto')}<input type="file" accept="image/*" capture="environment" id="f_iph" multiple hidden></label><label class="btn sm" style="margin:0">${t('gallery')}<input type="file" accept="image/*" id="f_igl" multiple hidden></label><span id="invth" class="invth"></span></div></div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">${t('invHint')}</p>
+    <label style="margin-top:10px">${t('unitPrice')} ₺<input id="f_pr" type="number" step="any" min="0" inputmode="decimal" value="${m.cost||''}"></label></div>
    <label>${t('note')}<input id="f_note"></label>
    <div class="row"><span class="sp"></span><button type="button" class="btn" id="cx">${t('cancel')}</button><button class="btn p" style="min-width:140px">${t('confirm')}</button></div></form>`,o=>{
-    let n=1,img='';
+    let n=1,img='';const invFiles=[];
+    const invSync=()=>{$('#invnew').style.display=$('#f_inv').value==='new'?'':'none'};$('#f_inv').onchange=invSync;invSync();
+    const addInv=async e=>{for(const f of e.target.files){try{const b=await invBlob(f);invFiles.push(b);$('#invth').insertAdjacentHTML('beforeend',`<img src="${URL.createObjectURL(b)}" alt="">`)}catch{}}e.target.value=''};
+    $('#f_iph').onchange=addInv;$('#f_igl').onchange=addInv;
     const tracks=()=>isNew?$('#m_te').checked:!!m.trackExp;
     const unit=()=>isNew?$('#m_u').value:m.unit;
     const sync=()=>{o.querySelectorAll('.expbox').forEach(x=>x.style.display=tracks()?'':'none');
@@ -929,7 +967,7 @@ function receiveForm(mid,preset={}){
       if(m.barcode)lookup(m.barcode);
     }
     sync();
-    $('#rf2').onsubmit=e=>{e.preventDefault();
+    $('#rf2').onsubmit=async e=>{e.preventDefault();
       const rows=[...o.querySelectorAll('.brow')].map(r=>({qty:num(r.querySelector('.r_q').value),exp:tracks()?r.querySelector('.r_exp').value:'',lot:r.querySelector('.r_lot').value.trim()})).filter(r=>r.qty>0);
       if(!rows.length)return toast(t('required'));
       if(tracks()&&rows.some(r=>!r.exp))return toast(t('expDate')+' — '+t('required'));
@@ -938,8 +976,15 @@ function receiveForm(mid,preset={}){
         const bc=$('#m_bc').value.trim();const d=bc&&list('materials').find(x=>x.barcode===bc);if(d)return toast(t('dupBarcode')+': '+d.name);
         const nm=put('materials',{name,barcode:bc,cat:$('#m_cat').value,storage:'dry',unit:$('#m_u').value,crit:num($('#m_cr').value),target:num($('#m_tg').value),trackExp:$('#m_te').checked,shelf:0,cost:0,img});
         logAudit('material added',name);id=nm.id}
-      const note=$('#f_note').value;
-      for(const r of rows){const err=applyMove({type:'in',mid:id,qty:r.qty,exp:r.exp,lot:r.lot,note});if(err)return toast(err)}
+      const note=$('#f_note').value;const price=num($('#f_pr').value);
+      let inv=$('#f_inv').value;
+      if(inv==='new'){const btn=o.querySelector('#rf2 button.p');btn.disabled=true;
+        const v={id:uid(),date:todayStr(),supplier:$('#f_sup').value.trim(),no:$('#f_ino').value.trim(),photos:[],by:user?.name};
+        if(invFiles.length){toast(t('invUp'));try{v.photos=await invUpload(v.id,invFiles)}catch(err){btn.disabled=false;return toast((err&&err.message)||t('invNeedCloud'))}}
+        put('invoices',v);logAudit('invoice added',invLabel(v));inv=v.id}
+      if(inv)lastInv=inv;
+      for(const r of rows){const err=applyMove({type:'in',mid:id,qty:r.qty,exp:r.exp,lot:r.lot,note,inv,price});if(err)return toast(err)}
+      if(price>0){const mm=get('materials',id);if(mm&&num(mm.cost)!==price){mm.cost=price;put('materials',mm)}}
       closeModal();toast(t('saved'));render()};
   });
 }
@@ -1128,7 +1173,8 @@ V.movements=el=>{
   const draw=()=>{const q=(st.q||'').toLowerCase();const mo=st.month||todayStr().slice(0,7);
     const mv=list('moves').filter(x=>x.date?.startsWith(mo)&&(!st.type||x.type===st.type)).map(x=>({...x,m:get('materials',x.mid)||DB.materials[x.mid]})).filter(x=>x.m&&(!q||x.m.name.toLowerCase().includes(q))).sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,500);
     const sign=x=>['in','adjp'].includes(x.type)?'+':'−';
-    $('#tb').innerHTML=mv.map(x=>`<tr><td style="white-space:nowrap">${x.date}</td><td><b>${esc(x.m.name)}</b></td><td><span class="tag ${['in','adjp'].includes(x.type)?'t-g':x.type==='waste'?'t-r':'t-m'}">${L[lang].mt[x.type]}</span></td><td class="n">${sign(x)}${fmt(x.qty)} ${esc(x.m.unit)}</td><td>${esc([x.dest,x.note].filter(Boolean).join(' · '))}</td><td>${esc(x.uname||'')}</td>${isAdmin()?`<td class="noprint"><button class="btn sm" data-undo="${x.id}">↶ ${t('undo')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="7">${emptyH()}</td></tr>`;
+    $('#tb').innerHTML=mv.map(x=>`<tr><td style="white-space:nowrap">${x.date}</td><td><b>${esc(x.m.name)}</b></td><td><span class="tag ${['in','adjp'].includes(x.type)?'t-g':x.type==='waste'?'t-r':'t-m'}">${L[lang].mt[x.type]}</span></td><td class="n">${sign(x)}${fmt(x.qty)} ${esc(x.m.unit)}</td><td>${esc([x.dest,x.note].filter(Boolean).join(' · '))}${x.inv&&get('invoices',x.inv)?` <button class="btn sm" data-inv="${x.inv}" title="${t('invView')}">🧾</button>`:''}</td><td>${esc(x.uname||'')}</td>${isAdmin()?`<td class="noprint"><button class="btn sm" data-undo="${x.id}">↶ ${t('undo')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="7">${emptyH()}</td></tr>`;
+    $('#tb').querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>invModal(b.dataset.inv));
     $('#tb').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{if(b.dataset.sure)return undoMove(b.dataset.undo);b.dataset.sure=1;b.classList.add('d');b.textContent=t('confirm')+'?';toast(t('undoQ'))})};
   draw();$('#q').oninput=e=>{st.q=e.target.value;draw()};$('#ft').onchange=e=>{st.type=e.target.value;draw()};$('#fm').onchange=e=>{st.month=e.target.value;draw()};
   $('#xl').onclick=()=>exportXlsx();
@@ -1138,7 +1184,7 @@ function monthReport(mo){
   const ms=list('materials').sort((a,b)=>a.name.localeCompare(b.name));const mv=list('moves');
   return ms.map(m=>{const r={m,open:0,in:0,use:0,waste:0,ret:0,adj:0};
     for(const x of mv){if(x.mid!==m.id)continue;const s=['in','adjp'].includes(x.type)?1:-1;
-      if(x.date<mo+'-01'){r.open+=s*x.qty}else if(x.date.startsWith(mo)){if(x.type==='in')r.in+=x.qty;else if(x.type==='use')r.use+=x.qty;else if(x.type==='waste')r.waste+=x.qty;else if(x.type==='ret')r.ret+=x.qty;else r.adj+=s*x.qty}}
+      if(x.date<mo+'-01'||(x.date.startsWith(mo)&&x.type==='in'&&isOpening(x))){r.open+=s*x.qty}else if(x.date.startsWith(mo)){if(x.type==='in')r.in+=x.qty;else if(x.type==='use')r.use+=x.qty;else if(x.type==='waste')r.waste+=x.qty;else if(x.type==='ret')r.ret+=x.qty;else r.adj+=s*x.qty}}
     r.close=r.open+r.in-r.use-r.waste-r.ret+r.adj;return r});
 }
 V.reports=el=>{
@@ -1150,6 +1196,8 @@ V.reports=el=>{
   `<div class="card"><div class="scroll"><table><thead><tr><th>${t('material')}</th><th>${t('unit')}</th><th class="n">${t('opening')}</th><th class="n">${t('received')}</th><th class="n">${t('consumed')}</th><th class="n">${t('wasted')}</th><th class="n">${t('returned')}</th><th class="n">${t('adjust')}</th><th class="n">${t('closing')}</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.m.unit)}</td>${['open','in','use','waste','ret','adj','close'].map(k=>`<td class="n">${fmt(r[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="9" class="sub">${t('empty')}</td></tr>`}</tbody></table></div></div>`;
   el.insertAdjacentElement('afterbegin',ana);
+  {const iv=list('invoices').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);if(iv.length)ana.insertAdjacentHTML('beforeend',`<div class="card"><h2>🧾 ${t('invs')}</h2><table class="stack"><tbody>${iv.map(v=>{const mv=list('moves').filter(x=>x.inv===v.id);const tot=mv.reduce((a,x)=>a+num(x.price)*x.qty,0);return `<tr><td>${v.date}</td><td><b>${esc(v.supplier||'—')}</b>${v.no?` <span class="sub">#${esc(v.no)}</span>`:''}</td><td class="n">${mv.length} ${t('items')}</td><td class="n">${tot?'₺'+fmt(Math.round(tot)):''}</td><td>${v.photos?.length?'📷 '+v.photos.length:''}</td><td><button class="btn sm" data-inv="${v.id}">${t('view')}</button></td></tr>`}).join('')}</tbody></table></div>`);
+   ana.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>invModal(b.dataset.inv))}
   if(isAdmin()){const rs=list('reports').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
     ana.insertAdjacentHTML('afterend',`<div class="card"><h2>${t('dr')}</h2><p class="sub" style="margin-top:-6px">${t('drS')}</p>${rs.length?'':`<button class="btn" id="mkdr">${t('drToday')} ↻</button>`}</div>`+rs.slice(0,3).map(r=>dailyCard(r,true)).join(''));
     bindDaily(el);$('#mkdr')&&($('#mkdr').onclick=()=>{ensureDaily(true);render()});}
@@ -1231,7 +1279,7 @@ V.settings=el=>{
   <div class="card"><h2>${t('backup')}</h2><div class="row"><button class="btn" id="bj">${t('expJson')}</button><button class="btn" id="bx">${t('expXlsx')}</button></div>
    <div class="row" style="margin-top:12px"><label class="btn" style="margin:0">${t('restore')} (.json)<input type="file" id="rf" accept=".json" hidden></label>
    <label class="btn" style="margin:0">${t('importOld')} (Excel)<input type="file" id="io" accept=".xlsx,.xls,.csv" hidden></label></div><p class="sub" style="font-size:13px;margin-top:8px">${t('importOldS')}</p></div>
-  <div class="card"><h2>${t('openingT')}</h2><p class="sub">${t('openingS')}</p>${s.trackStart?`<p><span class="tag t-g">${t('opening')}: ${s.trackStart}</span></p>`:''}<button class="btn p" id="obal">${t('openingBtn')}</button></div>
+  <div class="card"><h2>${t('openingT')}</h2><p class="sub">${t('openingS')}</p>${s.trackStart?`<p><span class="tag t-g">${t('opening')}: ${s.trackStart}</span></p>`:''}<label style="max-width:280px">${t('trackDate')}<input type="date" id="obd" value="${(()=>{const d=todayStr();return +d.slice(8)>=20?addDays(d.slice(0,8)+'28',5).slice(0,8)+'01':d})()}"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('trackDateS')}</p><button class="btn p" id="obal">${t('openingBtn')}</button></div>
   <div class="card"><h2 style="color:var(--red)">${t('reset')}</h2><p class="sub">${t('resetS')}</p><div class="row"><input id="rs" style="max-width:200px" autocapitalize="characters"><button class="btn d" id="rb">${t('reset')}</button></div></div>
   <p class="sub" style="text-align:center;font-size:12px;margin:6px 0 30px">Shopresso Stockroom · ${t('ver')} ${APPV}</p>`;
   $('#gf').onsubmit=e=>{e.preventDefault();Object.assign(s,{id:'main',shop:$('#g_shop').value.trim(),warnDays:num($('#g_w').value),autoLogout:num($('#g_al').value),dests:$('#g_d').value,cats:$('#g_c').value.split('\n').map(x=>x.trim()).filter(Boolean),ai:$('#g_ai').checked,waNum:$('#g_wa').value.replace(/\D/g,''),reportHour:Math.min(23,Math.max(0,num($('#g_rh').value)))});
@@ -1245,10 +1293,11 @@ V.settings=el=>{
   $('#g_nt')&&($('#g_nt').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted')toast(t('notifOk'));render()}catch{}});
   $('#obal').onclick=()=>{const b=$('#obal');if(!b.dataset.sure){b.dataset.sure=1;b.textContent=t('openingSure');b.classList.add('d');return}
     download(new Blob([JSON.stringify({app:'shopresso-stockroom',v:2,at:new Date().toISOString(),db:DB})],{type:'application/json'}),`shopresso-before-opening-${todayStr()}.json`);
-    const now=todayStr(),ts=new Date().toISOString();list('moves').forEach(x=>del('moves',x.id));let n=0;
-    for(const bt of list('batches')){if(!(bt.qty>1e-9)){del('batches',bt.id);continue}bt.init=bt.qty;bt.rec=now;put('batches',bt);
-      put('moves',{ts,date:now,type:'in',mid:bt.mid,qty:bt.qty,note:t('opening'),uid:user?.id,uname:user?.name,parts:[[bt.id,bt.qty]]});n++}
-    Object.assign(s,{id:'main',trackStart:now});put('settings',s);logAudit('opening balance',n+' batches');toast(t('openingDone',{n}));render()};
+    const start=$('#obd').value||todayStr(),od=addDays(start,-1),ts=od+'T23:59:00.000Z';list('moves').forEach(x=>del('moves',x.id));let n=0;
+    for(const bt of list('batches')){if(!(bt.qty>1e-9)){del('batches',bt.id);continue}bt.init=bt.qty;bt.rec=od;put('batches',bt);
+      put('moves',{ts,date:od,type:'in',open:true,mid:bt.mid,qty:bt.qty,note:t('opening'),uid:user?.id,uname:user?.name,parts:[[bt.id,bt.qty]]});n++}
+    const now=start;
+    Object.assign(s,{id:'main',trackStart:start});put('settings',s);logAudit('opening balance',n+' batches');toast(t('openingDone',{n}));render()};
   $('#rb').onclick=()=>{if($('#rs').value.trim()!=='RESET')return toast(t('resetS'));
     download(new Blob([JSON.stringify({app:'shopresso-stockroom',v:2,at:new Date().toISOString(),db:DB})],{type:'application/json'}),`shopresso-before-reset-${todayStr()}.json`);
     ['materials','batches','moves'].forEach(c=>Object.keys(DB[c]).forEach(id=>del(c,id)));logAudit('stock reset','');toast(t('deleted'));render()};
