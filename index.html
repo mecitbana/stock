@@ -183,6 +183,9 @@ video{width:100%;border-radius:18px;background:#000}
 .mi>i{width:100%;height:auto;aspect-ratio:4/3;border-radius:14px;font-size:34px}
 .mi .mt{padding:0 6px 4px;color:var(--ink)}.mi .mt b{font-size:15px}.mi .mt small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:2px}
 .mitems{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.card.dr{border:2px solid #bfe9cf}.drh b{display:flex;gap:8px;align-items:center;color:#128c4a;font-size:17px}.drh small{display:block;margin:4px 0 10px;font-size:13px}
+.dri{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}.dri small.ok{color:var(--grn);font-weight:600}.dri small.pend{color:var(--amb);font-weight:600}
+pre.rpt{white-space:pre-wrap;font-family:var(--sans);background:var(--bg);border-radius:14px;padding:14px;max-height:55vh;overflow:auto;font-size:14px;line-height:1.6}
 .grp td{background:var(--soft);color:var(--deep);font-weight:700;font-size:14px;padding:8px 12px!important;border-radius:10px}.grp td span{font-weight:600;opacity:.7;font-size:12px;margin-inline-start:6px}
 .card.wa{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px}.card.wa b{display:flex;align-items:center;gap:8px;color:#128c4a}.card.wa small{display:block;font-size:13px;margin-top:4px}
 .btn.wa{background:#e7f8ee;color:#0f7a40;border-color:#bfe9cf}.btn.wa svg{vertical-align:-3px}
@@ -300,7 +303,57 @@ Object.assign(L.tr,{firstPin:'İlk giriş — 4 haneli PIN seçin',firstPin2:'On
 Object.assign(L.ar,{undo:'إلغاء',undoQ:'إلغاء هذه الحركة؟ تُعاد الكميات كما كانت وتختفي من التقارير',undoDone:'أُلغيت الحركة وأُعيدت الكميات',undoNo:'لا يمكن الإلغاء — الكمية سُحبت بعدها',undoHint:'أخطأت في إدخال؟ اضغط «إلغاء» بجانب الحركة لحذفها وإرجاع الكمية — لا تُسجَّل كاستهلاك'});
 Object.assign(L.en,{undo:'Undo',undoQ:'Undo this movement? Quantities are restored and it disappears from reports',undoDone:'Movement undone, quantities restored',undoNo:'Cannot undo — the quantity was used afterwards',undoHint:'Entered something by mistake? Tap «Undo» next to the movement to remove it and restore the quantity — it is not counted as usage'});
 Object.assign(L.tr,{undo:'Geri al',undoQ:'Bu hareket geri alınsın mı? Miktarlar geri yüklenir ve raporlardan kalkar',undoDone:'Hareket geri alındı',undoNo:'Geri alınamaz — miktar sonradan kullanılmış',undoHint:'Yanlış mı girdiniz? Hareketin yanındaki «Geri al» ile silin — tüketim sayılmaz'});
-const APPV='2.6.1';
+Object.assign(L.ar,{dr:'التقارير اليومية',drS:'تُجهَّز تلقائياً كل يوم — يرسلها المدير لمجموعة واتساب',drToday:'تقرير اليوم جاهز',drPending:'لم يُرسل بعد',drSent:'أُرسل',drBy:'بواسطة',drLow:'النواقص',drExp:'المنتهي وقرب الانتهاء',drAct:'حركة الأمس',drAll:'إرسال الكل',drSend:'إرسال',drResend:'إعادة إرسال',drNotify:'تقرير المخزن اليومي جاهز — اضغط للإرسال',drHour:'ساعة تجهيز التقرير اليومي',drHourS:'يُجهَّز التقرير تلقائياً في هذه الساعة (على أي جهاز مفتوح عليه التطبيق، مثل تابلت المخزن)',drLater:'لاحقاً',drOpen:'فتح التقرير',rActT:'حركة المخزن أمس',rUse:'سحب',rWaste:'هدر',rIn:'استلام',rNoAct:'لا توجد حركات',notifOn:'تفعيل إشعارات الجهاز',notifOk:'الإشعارات مفعّلة على هذا الجهاز',drCount:'{n} عنصر'});
+Object.assign(L.en,{dr:'Daily reports',drS:'Prepared automatically every day — the manager sends them to the WhatsApp group',drToday:'Today\'s report is ready',drPending:'not sent yet',drSent:'sent',drBy:'by',drLow:'Low stock',drExp:'Expired & expiring',drAct:'Yesterday\'s activity',drAll:'Send all',drSend:'Send',drResend:'Resend',drNotify:'Daily stockroom report is ready — tap to send',drHour:'Daily report hour',drHourS:'The report is prepared automatically at this hour (on any device with the app open, e.g. the stockroom tablet)',drLater:'Later',drOpen:'Open report',rActT:'Stockroom activity yesterday',rUse:'used',rWaste:'waste',rIn:'received',rNoAct:'no movements',notifOn:'Enable device notifications',notifOk:'Notifications are on for this device',drCount:'{n} items'});
+Object.assign(L.tr,{dr:'Günlük raporlar',drS:'Her gün otomatik hazırlanır — yönetici WhatsApp grubuna gönderir',drToday:'Bugünün raporu hazır',drPending:'henüz gönderilmedi',drSent:'gönderildi',drBy:'gönderen',drLow:'Eksikler',drExp:'SKT geçmiş ve yaklaşan',drAct:'Dünkü hareketler',drAll:'Hepsini gönder',drSend:'Gönder',drResend:'Tekrar gönder',drNotify:'Günlük depo raporu hazır — göndermek için dokunun',drHour:'Günlük rapor saati',drHourS:'Rapor bu saatte otomatik hazırlanır (uygulamanın açık olduğu herhangi bir cihazda)',drLater:'Sonra',drOpen:'Raporu aç',rActT:'Dünkü depo hareketleri',rUse:'tüketim',rWaste:'fire',rIn:'giriş',rNoAct:'hareket yok',notifOn:'Cihaz bildirimlerini aç',notifOk:'Bu cihazda bildirimler açık',drCount:'{n} kalem'});
+const APPV='2.7.0';
+/* ===== daily reports: prepared automatically, sent by the manager via WhatsApp ===== */
+function actReport(day){
+  const mv=list('moves').filter(x=>x.date===day&&['use','waste','in'].includes(x.type));
+  let out=`*${S().shop||'Shopresso'} — ${t('rActT')}*\n${day}\n`;
+  if(!mv.length)return out+t('rNoAct');
+  for(const [ty,lbl] of [['use',t('rUse')],['waste',t('rWaste')],['in',t('rIn')]]){
+    const g={};mv.filter(x=>x.type===ty).forEach(x=>{const m=DB.materials[x.mid];if(!m)return;const k=x.mid;g[k]=g[k]||{m,q:0,who:new Set()};g[k].q+=x.qty;x.uname&&g[k].who.add(x.uname)});
+    const rows=Object.values(g).sort((a,b)=>byCat(a.m,b.m));if(!rows.length)continue;
+    out+=`\n_${lbl}_\n`+rows.map(r=>`• ${r.m.name} — ${fmt(r.q)} ${r.m.unit}${r.who.size?` (${[...r.who].join(', ')})`:''}`).join('\n')+'\n'}
+  return out.trim();
+}
+const drId=d=>'day-'+d;
+function ensureDaily(force){
+  const d=todayStr();const h=num(S().reportHour??9);
+  if(!force&&new Date().getHours()<h)return null;
+  let r=DB.reports[drId(d)];if(r&&!r._del&&!force)return r;
+  const w=num(S().warnDays||7);
+  const nLow=list('materials').filter(m=>onHand(m.id)<=num(m.crit)).length;
+  const nExp=list('batches').filter(b=>b.qty>1e-9&&b.exp&&dayDiff(b.exp)<=w&&get('materials',b.mid)).length;
+  const y=addDays(d,-1);
+  r=Object.assign(r&&!r._del?r:{sent:{}},{id:drId(d),date:d,at:new Date().toISOString(),nLow,nExp,nAct:list('moves').filter(x=>x.date===y&&['use','waste','in'].includes(x.type)).length,
+    low:lowReport(),exp:expReport(),act:actReport(y)});
+  return put('reports',r);
+}
+const drPendingN=r=>r?['low','exp','act'].filter(k=>!r.sent?.[k]).length:0;
+function sendDaily(r,keys){
+  const txt=keys.map(k=>r[k]).join('\n\n— — —\n\n');waOpen(txt);
+  r.sent=r.sent||{};keys.forEach(k=>r.sent[k]={by:user?.name,at:new Date().toISOString()});put('reports',r);render();
+}
+function dailyCard(r,full){
+  if(!r)return '';const ks=[['low','drLow','nLow'],['exp','drExp','nExp'],['act','drAct','nAct']];
+  return `<div class="card dr"><div class="drh"><b>${WA} ${t('drToday')}</b><small class="sub">${r.date} · ${t('drS')}</small></div>
+   <div class="drl">${ks.map(([k,l,n])=>{const s=r.sent?.[k];return `<div class="dri"><span><b>${t(l)}</b> <small class="sub">${t('drCount',{n:r[n]||0})}</small><br><small class="${s?'ok':'pend'}">${s?`✓ ${t('drSent')} · ${t('drBy')} ${esc(s.by||'')} · ${new Date(s.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`:t('drPending')}</small></span>
+     <span class="row" style="gap:6px">${full?`<button class="btn sm" data-drv="${k}" data-drid="${r.id}">👁</button>`:''}<button class="btn sm wa" data-drs="${k}" data-drid="${r.id}">${s?t('drResend'):t('drSend')}</button></span></div>`}).join('')}</div>
+   <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn wa" data-drs="low,exp,act" data-drid="${r.id}">${WA} ${t('drAll')}</button></div></div>`;
+}
+function bindDaily(el){
+  el.querySelectorAll('[data-drs]').forEach(b=>b.onclick=()=>{const r=get('reports',b.dataset.drid);if(r)sendDaily(r,b.dataset.drs.split(','))});
+  el.querySelectorAll('[data-drv]').forEach(b=>b.onclick=()=>{const r=get('reports',b.dataset.drid);if(!r)return;modal(`<h2>${t({low:'drLow',exp:'drExp',act:'drAct'}[b.dataset.drv])}</h2><pre class="rpt">${esc(r[b.dataset.drv])}</pre><div class="row"><span class="sp"></span><button class="btn" id="cx">${t('close')}</button><button class="btn wa" id="snd">${WA} ${t('drSend')}</button></div>`,()=>{$('#cx').onclick=closeModal;$('#snd').onclick=()=>{closeModal();sendDaily(r,[b.dataset.drv])}})});
+}
+function notifyDaily(r){
+  if(!r||!isAdmin()||!drPendingN(r))return;
+  try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('Shopresso',{body:t('drNotify'),icon:'icon-192.png'})}catch{}
+  if(sessionStorage.getItem('dr_shown_'+r.id))return;sessionStorage.setItem('dr_shown_'+r.id,1);
+  modal(dailyCard(r,true)+`<div class="row"><span class="sp"></span><button class="btn" id="cx">${t('drLater')}</button></div>`,o=>{$('#cx').onclick=closeModal;bindDaily(o)});
+}
+setInterval(()=>{if(!list('users').length)return;const before=DB.reports[drId(todayStr())];const r=ensureDaily();if(r&&!before){if(user)render();notifyDaily(r)}},60000);
 function undoMove(id){
   const x=get('moves',id);if(!x)return;const plus=['in','adjp'].includes(x.type);
   const parts=x.parts||[];
@@ -338,7 +391,7 @@ let lang=lsGet('sr_lang','ar');
 const t=(k,p)=>{let s=L[lang][k]??L.en[k]??k;if(p)for(const x in p)s=s.replace('{'+x+'}',p[x]);return s};
 
 /* ============ store (local + optional Supabase) ============ */
-const COLS=['settings','users','materials','batches','moves','audit'];
+const COLS=['settings','users','materials','batches','moves','audit','reports'];
 let DB=lsGet('sr_db',null)||{};COLS.forEach(c=>DB[c]=DB[c]||{});
 let queue=lsGet('sr_queue',[]);
 const DEF_CLOUD={url:'https://lylcajytlznjbsixfooz.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx5bGNhanl0bHpuamJzaXhmb296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNzU1MzYsImV4cCI6MjExMDg1MTUzNn0.Qj5TnlsCv8y_zkL0eIiNKKcNwDwbLJ_pCd1FN2Pch74',email:'stockroom@shopresso.app'};
@@ -455,7 +508,7 @@ function render(){
   if(!user)return renderLogin(root);
   resetIdle();
   const expCount=list('batches').filter(b=>b.qty>0&&b.exp&&dayDiff(b.exp)<=num(S().warnDays||7)).length;
-  const navs=[['home'],['inventory'],['expiry',expCount],['movements'],['reports']].concat(isAdmin()?[['users'],['settings']]:[]);
+  const navs=[['home'],['inventory'],['expiry',expCount],['movements'],['reports',isAdmin()?drPendingN(get('reports',drId(todayStr()))):0]].concat(isAdmin()?[['users'],['settings']]:[]);
   root.innerHTML=`<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t('stockroom')}<br>${esc(S().shop&&S().shop!=='Shopresso'?S().shop:'ESTD 2025')}</span></div>
     <div class="sync" id="sync"></div>
@@ -559,7 +612,7 @@ function renderLogin(root){
     render()});
   $('#pwf')&&($('#pwf').onsubmit=async e=>{e.preventDefault();const u=get('users',st.uid);if(await hash($('#pw').value,u.salt)===u.ph)doLogin(u);else fail()});
 }
-function doLogin(u){user=u;vstate={};view='home';logAudit('login','');render();notifyExpiry()}
+function doLogin(u){user=u;vstate={};view='home';logAudit('login','');const r=ensureDaily();render();notifyExpiry();setTimeout(()=>notifyDaily(r),400)}
 async function bioLogin(onlyUid){
   try{
     const us=list('users').filter(u=>u.active!==false&&u.creds?.length&&(!onlyUid||u.id===onlyUid));
@@ -609,6 +662,7 @@ V.home=el=>{
   `<div class="actions">${acts.map(([k,l,s])=>`<button class="act ${k}" data-act="${k}"><span class="ic">${icon(k)}</span><span><b>${t(l)}</b><small>${t(s)}</small></span></button>`).join('')}
    ${isAdmin()?`<button class="act cnt" data-count="1"><span class="ic">${icon('cnt')}</span><span><b>${t('count')}</b><small>${t('countS')}</small></span></button>`:''}</div>
    ${alertsHtml()}
+   ${isAdmin()?dailyCard(get('reports',drId(todayStr())),false):''}
    ${isAdmin()||can('in')?`<div class="card wa"><div><b>${WA} ${t('waReports')}</b><small class="sub">${t('waReportsS')}</small></div><div class="row"><button class="btn wa" id="wal">${t('waLow')}</button><button class="btn wa" id="wae">${t('waExp')}</button></div></div>`:''}
    <div class="grid" style="margin-top:18px">
     <div class="kpi"><span>${t('totalM')}</span><b>${ms.length}</b></div>
@@ -616,7 +670,7 @@ V.home=el=>{
     <div class="kpi r"><span>${t('expired')}</span><b>${list('batches').filter(b=>b.qty>0&&b.exp&&dayDiff(b.exp)<0).length}</b></div>
     <div class="kpi"><span>${t('monthMoves')}</span><b>${list('moves').filter(m=>m.date?.startsWith(mon)).length}</b></div></div>`;
   el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>pickMaterial(b.dataset.act));
-  $('#wal')&&($('#wal').onclick=()=>waOpen(lowReport()));$('#wae')&&($('#wae').onclick=()=>waOpen(expReport()));
+  bindDaily(el);$('#wal')&&($('#wal').onclick=()=>waOpen(lowReport()));$('#wae')&&($('#wae').onclick=()=>waOpen(expReport()));
   el.querySelector('[data-count]')&&(el.querySelector('[data-count]').onclick=()=>{view='count';render()});
   bindGo(el);
 };
@@ -961,6 +1015,9 @@ V.reports=el=>{
   (top.length?`<div class="card"><h2>${t('topUse')}</h2><div class="bars">${top.map(r=>`<div class="b"><span>${esc(r.m.name)}</span><div style="width:${r.use/mx*100}%"></div><span>${fmt(r.use)} ${esc(r.m.unit)}</span></div>`).join('')}</div></div>`:'')+
   `<div class="card"><div class="scroll"><table><thead><tr><th>${t('material')}</th><th>${t('unit')}</th><th class="n">${t('opening')}</th><th class="n">${t('received')}</th><th class="n">${t('consumed')}</th><th class="n">${t('wasted')}</th><th class="n">${t('returned')}</th><th class="n">${t('adjust')}</th><th class="n">${t('closing')}</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><b>${esc(r.m.name)}</b></td><td>${esc(r.m.unit)}</td>${['open','in','use','waste','ret','adj','close'].map(k=>`<td class="n">${fmt(r[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="9" class="sub">${t('empty')}</td></tr>`}</tbody></table></div></div>`;
+  if(isAdmin()){const rs=list('reports').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+    el.insertAdjacentHTML('afterbegin',`<div class="card"><h2>${t('dr')}</h2><p class="sub" style="margin-top:-6px">${t('drS')}</p>${rs.length?'':`<button class="btn" id="mkdr">${t('drToday')} ↻</button>`}</div>`+rs.map(r=>dailyCard(r,true)).join(''));
+    bindDaily(el);$('#mkdr')&&($('#mkdr').onclick=()=>{ensureDaily(true);render()});}
   $('#fm').onchange=e=>{st.month=e.target.value;render()};
   $('#xl').onclick=()=>exportXlsx(mo);
 };
@@ -1025,6 +1082,8 @@ V.settings=el=>{
    <label>${t('autoLogout')}<input id="g_al" type="number" min="0" value="${s.autoLogout??90}"></label></div>
    <label>${t('dests')}<input id="g_d" value="${esc(s.dests||'')}"></label>
    <label>${t('cats')}<textarea id="g_c" rows="6">${esc((s.cats||DEF_CATS).join('\n'))}</textarea></label>
+   <label>${t('drHour')}<input id="g_rh" type="number" min="0" max="23" value="${s.reportHour??9}"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('drHourS')}</p>
+   ${'Notification' in window?`<button type="button" class="btn" id="g_nt" style="margin-bottom:14px">${Notification.permission==='granted'?'✓ '+t('notifOk'):'🔔 '+t('notifOn')}</button>`:''}
    <label>${t('waNum')}<input id="g_wa" inputmode="numeric" value="${esc(s.waNum||'')}" placeholder="905xxxxxxxxx"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('waNumS')}</p>
    <label class="chk"><input type="checkbox" id="g_ai" ${s.ai!==false?'checked':''}> ${t('aiSet')}</label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('aiSetS')}</p>
    <button class="btn p">${t('save')}</button></form></div>
@@ -1040,7 +1099,7 @@ V.settings=el=>{
   <div class="card"><h2>${t('openingT')}</h2><p class="sub">${t('openingS')}</p>${s.trackStart?`<p><span class="tag t-g">${t('opening')}: ${s.trackStart}</span></p>`:''}<button class="btn p" id="obal">${t('openingBtn')}</button></div>
   <div class="card"><h2 style="color:var(--red)">${t('reset')}</h2><p class="sub">${t('resetS')}</p><div class="row"><input id="rs" style="max-width:200px" autocapitalize="characters"><button class="btn d" id="rb">${t('reset')}</button></div></div>
   <p class="sub" style="text-align:center;font-size:12px;margin:6px 0 30px">Shopresso Stockroom · ${t('ver')} ${APPV}</p>`;
-  $('#gf').onsubmit=e=>{e.preventDefault();Object.assign(s,{id:'main',shop:$('#g_shop').value.trim(),warnDays:num($('#g_w').value),autoLogout:num($('#g_al').value),dests:$('#g_d').value,cats:$('#g_c').value.split('\n').map(x=>x.trim()).filter(Boolean),ai:$('#g_ai').checked,waNum:$('#g_wa').value.replace(/\D/g,'')});
+  $('#gf').onsubmit=e=>{e.preventDefault();Object.assign(s,{id:'main',shop:$('#g_shop').value.trim(),warnDays:num($('#g_w').value),autoLogout:num($('#g_al').value),dests:$('#g_d').value,cats:$('#g_c').value.split('\n').map(x=>x.trim()).filter(Boolean),ai:$('#g_ai').checked,waNum:$('#g_wa').value.replace(/\D/g,''),reportHour:Math.min(23,Math.max(0,num($('#g_rh').value)))});
     put('settings',s);logAudit('settings saved','');setLang($('#g_lang').value);toast(t('saved'))};
   $('#cf').onsubmit=async e=>{e.preventDefault();const ok=await connectCloud({url:$('#c_url').value.trim(),key:$('#c_key').value.trim(),email:$('#c_em').value.trim(),pass:$('#c_pw').value});if(ok){toast(t('connected'));render()}};
   $('#cdis')&&($('#cdis').onclick=async()=>{try{await cloud.auth.signOut()}catch{}cloud=null;cloudCfg=null;lsSet('sr_cloud',null);lsSet('sr_lastsync',null);lastSync=null;setSync('local');render()});
@@ -1048,6 +1107,7 @@ V.settings=el=>{
   $('#bx').onclick=()=>exportXlsx();
   $('#rf').onchange=e=>restoreFile(e.target.files[0]);
   $('#io').onchange=e=>importMaterials(e.target.files[0]);
+  $('#g_nt')&&($('#g_nt').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted')toast(t('notifOk'));render()}catch{}});
   $('#obal').onclick=()=>{const b=$('#obal');if(!b.dataset.sure){b.dataset.sure=1;b.textContent=t('openingSure');b.classList.add('d');return}
     download(new Blob([JSON.stringify({app:'shopresso-stockroom',v:2,at:new Date().toISOString(),db:DB})],{type:'application/json'}),`shopresso-before-opening-${todayStr()}.json`);
     const now=todayStr(),ts=new Date().toISOString();list('moves').forEach(x=>del('moves',x.id));let n=0;
