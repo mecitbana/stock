@@ -332,7 +332,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='2.9.6';
+const APPV='2.9.7';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -592,24 +592,25 @@ async function pull(){
   }catch(e){console.warn(e);setSync('offline')}
 }
 async function connectCloud(cfg,silent){
-  const say=m=>{if(silent)return;const el=document.getElementById('c_err');if(el){el.textContent=m;el.style.display=m?'block':'none'}toast(m)};
-  if(!window.supabase){say('Supabase library not loaded (offline?)');return false}
+  const ar=lang==='ar',tr=lang==='tr';
+  const say=(m,err)=>{if(silent)return;const el=document.getElementById('c_err');if(el){el.textContent=m;el.style.display=m?'block':'none';el.style.color=err?'var(--red)':'var(--ink2)'}if(err)toast(m)};
+  if(!window.supabase){say((ar?'مكتبة السحابة لم تُحمَّل — تحقق من الإنترنت':'Cloud library not loaded — check the internet')+' (v'+APPV+')',1);return false}
   const btn=document.querySelector('#cf button.p');if(btn&&!silent){btn.disabled=true;btn.dataset.l=btn.textContent;btn.textContent='…'}
-  if(!silent)say(lang==='ar'?'جارٍ الاتصال…':lang==='tr'?'Bağlanıyor…':'Connecting…');
   const done=r=>{if(btn&&!silent){btn.disabled=false;btn.textContent=btn.dataset.l||btn.textContent}return r};
-  const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error(lang==='ar'?'انتهت المهلة — تحقق من الإنترنت وحاول مجدداً':'Timed out — check the internet and try again')),25000));
-  return Promise.race([connectInner(cfg,silent),timeout]).then(r=>{if(r&&!silent)say('');return done(r)},e=>{console.warn(e);say(e.message||String(e));setSync('offline');return done(false)});
-}
-async function connectInner(cfg,silent){
+  const step=(n,txt)=>say(`v${APPV} · ${n}/3 · ${txt}`);
+  const within=(p,ms,what)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error((ar?'لا رد من السحابة عند: ':tr?'Buluttan yanıt yok: ':'No reply from the cloud at: ')+what)),ms))]);
   try{
+    step(1,ar?'تجهيز الاتصال…':'Preparing…');
     const c=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,storageKey:'sr_sb_auth',lock:(n,t,fn)=>fn()}});
-    let {data}=await c.auth.getSession();
-    if(!data.session){const r=await c.auth.signInWithPassword({email:cfg.email,password:cfg.pass});if(r.error)throw r.error}
+    step(2,ar?'تسجيل دخول حساب الجهاز…':tr?'Cihaz hesabıyla giriş…':'Signing in the device account…');
+    let ses=null;try{ses=(await within(c.auth.getSession(),8000,'session')).data.session}catch(e){console.warn(e)}
+    if(!ses){const r=await within(c.auth.signInWithPassword({email:cfg.email,password:cfg.pass}),20000,ar?'تسجيل الدخول':'sign-in');
+      if(r.error)throw new Error((/invalid/i.test(r.error.message)?(ar?'البريد أو كلمة المرور غير صحيحة':tr?'E-posta veya şifre yanlış':'Wrong email or password'):r.error.message))}
     cloud=c;cloudCfg={url:cfg.url,key:cfg.key,email:cfg.email,pass:cfg.pass};lsSet('sr_cloud',cloudCfg);
-    // first connection: upload everything local
     if(!lastSync){COLS.forEach(col=>Object.keys(DB[col]).forEach(id=>queue.push([col,id])))}
-    await pull();return true;
-  }catch(e){throw e}
+    step(3,ar?'تنزيل البيانات… قد يأخذ دقيقة أول مرة':tr?'Veriler indiriliyor…':'Downloading data… may take a minute the first time');
+    await pull();say('');return done(true);
+  }catch(e){console.warn(e);say((e&&e.message||String(e))+' (v'+APPV+')',1);setSync('offline');return done(false)}
 }
 function setSync(s){syncState=s;const el=$('#sync');if(el){el.className='sync '+s;el.innerHTML='<span>'+t(s==='local'?'localOnly':s)+'</span>'}}
 window.addEventListener('online',()=>{if(cloud)pull()});
@@ -1285,7 +1286,7 @@ V.settings=el=>{
    <label>${t('cloudPass')}<div class="pwrap"><input id="c_pw" type="password" autocomplete="current-password" autocapitalize="off" value="${esc(cc.pass||'')}"><button type="button" class="eye" data-eye="c_pw">${t('pwShow')}</button></div></label></div>
    <details style="margin-bottom:14px"><summary class="sub" style="cursor:pointer">${t('advanced')}</summary><div class="f2" style="margin-top:10px"><label>${t('cloudUrl')}<input id="c_url" value="${esc(cc.url||DEF_CLOUD.url)}" autocapitalize="off"></label>
    <label>${t('cloudKey')}<input id="c_key" value="${esc(cc.key||DEF_CLOUD.key)}" autocapitalize="off"></label></div></details>
-   <div class="row"><button class="btn p">${t('connect')}</button>${cloud?`<button type="button" class="btn" id="cdis">${t('disconnect')}</button>`:''}</div></form></div>
+   <div class="row"><button class="btn p">${t('connect')}</button>${cloud?`<button type="button" class="btn" id="cdis">${t('disconnect')}</button>`:''}</div><p id="c_err" style="display:none;font-weight:600;margin:10px 0 0;word-break:break-word"></p></form></div>
   <div class="card"><h2>${t('backup')}</h2><div class="row"><button class="btn" id="bj">${t('expJson')}</button><button class="btn" id="bx">${t('expXlsx')}</button></div>
    <div class="row" style="margin-top:12px"><label class="btn" style="margin:0">${t('restore')} (.json)<input type="file" id="rf" accept=".json" hidden></label>
    <label class="btn" style="margin:0">${t('importOld')} (Excel)<input type="file" id="io" accept=".xlsx,.xls,.csv" hidden></label></div><p class="sub" style="font-size:13px;margin-top:8px">${t('importOldS')}</p></div>
