@@ -332,7 +332,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='2.9.7';
+const APPV='2.9.8';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -591,8 +591,11 @@ async function pull(){
     if(changed&&(user||!vstate.login?.uid))render();
   }catch(e){console.warn(e);setSync('offline')}
 }
+// the connect button runs the form handler directly (some iPhones never fired the form submit)
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('#cf button.p'):null;if(!b)return;e.preventDefault();e.stopPropagation();const f=document.getElementById('cf');if(f&&f.onsubmit&&!b.disabled)f.onsubmit({preventDefault(){}})},true);
 async function connectCloud(cfg,silent){
   const ar=lang==='ar',tr=lang==='tr';
+  if(!silent&&!(cfg.pass||'').trim()){setTimeout(()=>{const el=document.getElementById('c_err');if(el){el.style.display='block';el.style.color='var(--red)';el.textContent=ar?'اكتب كلمة مرور حساب الجهاز':'Enter the device account password'}},0);return false}
   const say=(m,err)=>{if(silent)return;const el=document.getElementById('c_err');if(el){el.textContent=m;el.style.display=m?'block':'none';el.style.color=err?'var(--red)':'var(--ink2)'}if(err)toast(m)};
   if(!window.supabase){say((ar?'مكتبة السحابة لم تُحمَّل — تحقق من الإنترنت':'Cloud library not loaded — check the internet')+' (v'+APPV+')',1);return false}
   const btn=document.querySelector('#cf button.p');if(btn&&!silent){btn.disabled=true;btn.dataset.l=btn.textContent;btn.textContent='…'}
@@ -724,7 +727,7 @@ function renderSetup(root){
     await createUser({name:'Barista',username:'barista',pass:'barista123',pin:'0000',role:'staff',perms:['in','use','waste'],active:true});
     toast('admin / PIN 1234 — barista / PIN 0000');render()};
   $('#s_restore').onchange=e=>restoreFile(e.target.files[0]);
-  $('#s_cloud').onclick=()=>modal(`<h2>☁ ${t('cloud')}</h2><p class="sub">${t('cloudS')}</p><form id="cf">
+  $('#s_cloud').onclick=()=>modal(`<h2>☁ ${t('cloud')}</h2><p class="sub">${t('cloudS')}</p><form id="cf" novalidate>
     <label>${t('cloudEmail')}<input id="c_em" type="email" required autocapitalize="off" value="${DEF_CLOUD.email}"></label><label>${t('cloudPass')}<div class="pwrap"><input id="c_pw" type="password" autocomplete="current-password" autocapitalize="off" autofocus required><button type="button" class="eye" data-eye="c_pw">${t('pwShow')}</button></div></label>
     <details style="margin-bottom:14px"><summary class="sub" style="cursor:pointer">${t('advanced')}</summary><div style="margin-top:10px"><label>${t('cloudUrl')}<input id="c_url" value="${DEF_CLOUD.url}" autocapitalize="off" required></label><label>${t('cloudKey')}<input id="c_key" value="${DEF_CLOUD.key}" required autocapitalize="off"></label></div></details>
     <p id="c_err" style="display:none;color:var(--red);font-weight:600;margin:0 0 10px;word-break:break-word"></p><div class="row"><span class="sp"></span><button type="button" class="btn" id="cx">${t('cancel')}</button><button class="btn p">${t('connect')}</button></div></form>`,()=>{
@@ -1282,7 +1285,7 @@ V.settings=el=>{
    <label class="chk"><input type="checkbox" id="g_ai" ${s.ai!==false?'checked':''}> ${t('aiSet')}</label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('aiSetS')}</p>
    <button class="btn p">${t('save')}</button></form></div>
   <div class="card"><h2>${t('cloud')}</h2><p class="sub">${t('cloudS')}</p><p><span class="tag ${cloud?'t-g':'t-m'}">${cloud?t('connected'):t('localOnly')}</span></p>
-   <form id="cf"><div class="f2"><label>${t('cloudEmail')}<input id="c_em" type="email" value="${esc(cc.email||DEF_CLOUD.email)}" autocapitalize="off"></label>
+   <form id="cf" novalidate><div class="f2"><label>${t('cloudEmail')}<input id="c_em" type="email" value="${esc(cc.email||DEF_CLOUD.email)}" autocapitalize="off"></label>
    <label>${t('cloudPass')}<div class="pwrap"><input id="c_pw" type="password" autocomplete="current-password" autocapitalize="off" value="${esc(cc.pass||'')}"><button type="button" class="eye" data-eye="c_pw">${t('pwShow')}</button></div></label></div>
    <details style="margin-bottom:14px"><summary class="sub" style="cursor:pointer">${t('advanced')}</summary><div class="f2" style="margin-top:10px"><label>${t('cloudUrl')}<input id="c_url" value="${esc(cc.url||DEF_CLOUD.url)}" autocapitalize="off"></label>
    <label>${t('cloudKey')}<input id="c_key" value="${esc(cc.key||DEF_CLOUD.key)}" autocapitalize="off"></label></div></details>
