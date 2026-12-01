@@ -230,7 +230,7 @@ td.n{unicode-bidi:plaintext}[dir=rtl] td.n,[dir=rtl] th.n{text-align:left}
 </head>
 <body>
 <div id="root"></div>
-<script>if(!Array.prototype.flatMap){Array.prototype.flatMap=function(f,t){return [].concat.apply([],this.map(f,t))}}if(!Object.fromEntries){Object.fromEntries=function(a){var o={};Array.from(a).forEach(function(p){o[p[0]]=p[1]});return o}}
+<script>if(typeof globalThis==='undefined'){window.globalThis=window}if(!Array.prototype.flatMap){Array.prototype.flatMap=function(f,t){return [].concat.apply([],this.map(f,t))}}if(!Object.fromEntries){Object.fromEntries=function(a){var o={};Array.from(a).forEach(function(p){o[p[0]]=p[1]});return o}}
 window.addEventListener('error',function(e){if(document.getElementById('root')&&!document.getElementById('root').innerHTML.trim()){document.getElementById('root').innerHTML='<div style="padding:30px;font:16px sans-serif;text-align:center;color:#173f48">تعذّر تشغيل التطبيق على هذا الجهاز. حدّث نظام الجهاز (iOS 12 أو أحدث) أو جرّب جهازًا آخر.<br><small style="color:#888">'+(e.message||'')+'</small></div>'}});</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -332,7 +332,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='2.9.3';
+const APPV='2.9.4';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
