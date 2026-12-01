@@ -255,6 +255,28 @@ if (!Object.fromEntries) {
     return o;
   };
 }
+function srBan(m) {
+  try {
+    var d = document.getElementById("srerr");
+    if (!d) {
+      d = document.createElement("div");
+      d.id = "srerr";
+      d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:999;background:#b42318;color:#fff;font:13px/1.4 sans-serif;padding:8px 12px;word-break:break-word";
+      d.onclick = function() {
+        d.remove();
+      };
+      document.body.appendChild(d);
+    }
+    d.textContent = "⚠ " + m;
+  } catch (x) {
+  }
+}
+window.addEventListener("unhandledrejection", function(e) {
+  srBan(e.reason && (e.reason.message || e.reason) || "promise error");
+});
+window.addEventListener("error", function(e) {
+  srBan((e.message || "error") + " @" + (e.lineno || ""));
+});
 window.addEventListener("error", function(e) {
   if (document.getElementById("root") && !document.getElementById("root").innerHTML.trim()) {
     document.getElementById("root").innerHTML = '<div style="padding:30px;font:16px sans-serif;text-align:center;color:#173f48">تعذّر تشغيل التطبيق على هذا الجهاز. حدّث نظام الجهاز (iOS 12 أو أحدث) أو جرّب جهازًا آخر.<br><small style="color:#888">' + (e.message || "") + "</small></div>";
@@ -886,7 +908,7 @@ _${lbl}_
       render2();
     };
     $("#s_restore").onchange = (e) => restoreFile2(e.target.files[0]);
-    $("#s_cloud").onclick = () => modal2(`<h2>☁ ${t("cloud")}</h2><p class="sub">${t("cloudS")}</p><form id="cf" novalidate>
+    $("#s_cloud").onclick = () => modal2(`<h2>☁ ${t("cloud")} <small class="sub" style="font-size:12px">v${APPV}</small></h2><p class="sub">${t("cloudS")}</p><form id="cf" novalidate>
     <label>${t("cloudEmail")}<input id="c_em" type="email" required autocapitalize="off" value="${DEF_CLOUD.email}"></label><label>${t("cloudPass")}<div class="pwrap"><input id="c_pw" type="password" autocomplete="current-password" autocapitalize="off" autofocus required><button type="button" class="eye" data-eye="c_pw">${t("pwShow")}</button></div></label>
     <details style="margin-bottom:14px"><summary class="sub" style="cursor:pointer">${t("advanced")}</summary><div style="margin-top:10px"><label>${t("cloudUrl")}<input id="c_url" value="${DEF_CLOUD.url}" autocapitalize="off" required></label><label>${t("cloudKey")}<input id="c_key" value="${DEF_CLOUD.key}" required autocapitalize="off"></label></div></details>
     <p id="c_err" style="display:none;color:var(--red);font-weight:600;margin:0 0 10px;word-break:break-word"></p><div class="row"><span class="sp"></span><button type="button" class="btn" id="cx">${t("cancel")}</button><button class="btn p">${t("connect")}</button></div></form>`, () => {
@@ -2346,7 +2368,7 @@ ${todayStr()} · ${t("rSoon", { d: w })}
   Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
   Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
   Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-  const APPV = "2.9.8";
+  const APPV = "2.9.9";
   let lastInv = "";
   async function invBlob(file) {
     const bmp = await createImageBitmap(file);
