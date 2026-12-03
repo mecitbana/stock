@@ -480,7 +480,7 @@ const L = {
     empty: "لا توجد بيانات بعد",
     fefo: "يتم السحب تلقائياً من الأقرب انتهاءً",
     storageT: { dry: "جاف / حرارة الغرفة", chilled: "مبرد", frozen: "مجمد", chem: "كيماويات / منفصل" },
-    mt: { in: "استلام", use: "استهلاك", waste: "هدر", ret: "إرجاع", adjp: "تصحيح +", adjm: "تصحيح −" }
+    mt: { prod: "إنتاج", xin: "استلام من المطبخ", xout: "إرسال إلى الكافيه", in: "استلام", use: "استهلاك", waste: "هدر", ret: "إرجاع", adjp: "تصحيح +", adjm: "تصحيح −" }
   },
   en: {
     dir: "ltr",
@@ -657,7 +657,7 @@ const L = {
     empty: "No data yet",
     fefo: "Issued automatically from the earliest-expiring batch",
     storageT: { dry: "Ambient / dry", chilled: "Chilled", frozen: "Frozen", chem: "Chemicals / separate" },
-    mt: { in: "Received", use: "Consumption", waste: "Waste", ret: "Return", adjp: "Correction +", adjm: "Correction −" }
+    mt: { prod: "Production", xin: "From kitchen", xout: "Sent to café", in: "Received", use: "Consumption", waste: "Waste", ret: "Return", adjp: "Correction +", adjm: "Correction −" }
   },
   tr: {
     dir: "ltr",
@@ -834,7 +834,7 @@ const L = {
     empty: "Henüz veri yok",
     fefo: "Otomatik olarak SKT'si en yakın partiden düşülür",
     storageT: { dry: "Oda sıcaklığı / kuru", chilled: "Soğuk", frozen: "Dondurulmuş", chem: "Kimyasal / ayrı" },
-    mt: { in: "Giriş", use: "Tüketim", waste: "Fire", ret: "İade", adjp: "Düzeltme +", adjm: "Düzeltme −" }
+    mt: { prod: "Üretim", xin: "Mutfaktan giriş", xout: "Kafeye sevk", in: "Giriş", use: "Tüketim", waste: "Fire", ret: "İade", adjp: "Düzeltme +", adjm: "Düzeltme −" }
   }
 };
 Object.assign(L.ar, { newProduct: "منتج جديد", newProductS: "صوّر المنتج والباركود والتاريخ — والتطبيق يملأ الخانات", addBatch: "+ دفعة بتاريخ انتهاء مختلف", batchN: "دفعة", readName: "قراءة من الصورة", readExp: "صوّر التاريخ", readCount: "عدّ من صورة", aiReading: "جارٍ قراءة الصورة…", aiFail: "تعذّرت القراءة — أدخل القيمة يدوياً", aiOff: "القراءة الذكية غير مفعّلة بعد — أدخل يدوياً", aiCheck: "قيمة مقترحة — تأكد منها", aiCountNote: "عدد تقريبي من الصورة — تأكد وعدّل إن لزم", offFound: "تم جلب الاسم من الباركود", total: "الإجمالي", aiSet: "القراءة الذكية للصور", aiSetS: "قراءة الاسم والتاريخ والعدد من الصور (تحتاج الربط السحابي ومفتاح Anthropic)", on: "مفعّل", off: "متوقف", rmRow: "حذف", pwShow: "إظهار", pwHide: "إخفاء" });
@@ -852,16 +852,16 @@ Object.assign(L.tr, { dr: "Günlük raporlar", drS: "Her gün otomatik hazırlan
 Object.assign(L.ar, { an: "تحليل الاستخدام", anS: "اختر الفترة والمقارنة — كل الأرقام تتحدث فوراً", per: "الفترة", cmp: "مقارنة مع", pW: "هذا الأسبوع", pM: "هذا الشهر", pLM: "الشهر الماضي", p30: "آخر 30 يوم", p90: "آخر 90 يوم", pY: "هذه السنة", pC: "فترة مخصصة", cPrev: "الفترة السابقة", cYear: "نفس الفترة العام الماضي", cNone: "بدون مقارنة", from: "من", to: "إلى", allProd: "كل المنتجات", mIn: "المشتريات (استلام)", mUse: "الاستهلاك", mWaste: "الهدر والتالف", mRet: "المرتجع", top: "الأكثر", trend: "الاتجاه عبر الزمن", byCat: "حسب الفئة", byUser: "حسب الموظف", cmpTable: "مقارنة تفصيلية لكل صنف", cur: "الحالية", prev: "المقارنة", chg: "التغيّر", moves: "حركات", items: "أصناف", val: "القيمة", noData: "لا توجد بيانات في هذه الفترة", unitsMix: "وحدات مختلفة — الرسم يعرض عدد الحركات (أو القيمة إن أُدخل سعر الوحدة). اختر منتجاً واحداً لرؤية الكميات.", wasteRate: "نسبة الهدر من الاستهلاك", expAn: "تصدير التحليل Excel", newIt: "جديد" });
 Object.assign(L.en, { an: "Usage analytics", anS: "Pick a period and a comparison — every number updates instantly", per: "Period", cmp: "Compare with", pW: "This week", pM: "This month", pLM: "Last month", p30: "Last 30 days", p90: "Last 90 days", pY: "This year", pC: "Custom", cPrev: "Previous period", cYear: "Same period last year", cNone: "No comparison", from: "From", to: "To", allProd: "All products", mIn: "Purchases (received)", mUse: "Consumption", mWaste: "Waste & damaged", mRet: "Returns", top: "Top", trend: "Trend over time", byCat: "By category", byUser: "By staff member", cmpTable: "Detailed comparison per item", cur: "Current", prev: "Comparison", chg: "Change", moves: "movements", items: "items", val: "Value", noData: "No data in this period", unitsMix: "Mixed units — the chart shows the number of movements (or value if unit cost is set). Pick one product to see quantities.", wasteRate: "Waste as % of consumption", expAn: "Export analytics Excel", newIt: "new" });
 Object.assign(L.tr, { an: "Kullanım analizi", anS: "Dönem ve karşılaştırma seçin — tüm sayılar anında güncellenir", per: "Dönem", cmp: "Karşılaştır", pW: "Bu hafta", pM: "Bu ay", pLM: "Geçen ay", p30: "Son 30 gün", p90: "Son 90 gün", pY: "Bu yıl", pC: "Özel", cPrev: "Önceki dönem", cYear: "Geçen yıl aynı dönem", cNone: "Karşılaştırma yok", from: "Başlangıç", to: "Bitiş", allProd: "Tüm ürünler", mIn: "Alımlar (giriş)", mUse: "Tüketim", mWaste: "Fire ve hasarlı", mRet: "İadeler", top: "En çok", trend: "Zaman içinde eğilim", byCat: "Kategoriye göre", byUser: "Personele göre", cmpTable: "Kalem bazında ayrıntılı karşılaştırma", cur: "Mevcut", prev: "Karşılaştırma", chg: "Değişim", moves: "hareket", items: "kalem", val: "Değer", noData: "Bu dönemde veri yok", unitsMix: "Farklı birimler — grafik hareket sayısını (veya birim fiyat girildiyse değeri) gösterir. Miktarları görmek için tek ürün seçin.", wasteRate: "Tüketime göre fire oranı", expAn: "Analizi Excel'e aktar", newIt: "yeni" });
-Object.assign(L.ar, { invoices: "الفواتير" });
-Object.assign(L.en, { invoices: "Invoices" });
-Object.assign(L.tr, { invoices: "Faturalar" });
+Object.assign(L.ar, { invoices: "الفواتير", recipes: "الوصفات", xfers: "الإرساليات" });
+Object.assign(L.en, { invoices: "Invoices", recipes: "Recipes", xfers: "Dispatches" });
+Object.assign(L.tr, { invoices: "Faturalar", recipes: "Reçeteler", xfers: "Sevkiyatlar" });
 Object.assign(L.ar, { trackDate: "تاريخ بدء التتبع", trackDateS: "تُسجَّل الكميات الحالية كرصيد افتتاحي في نهاية اليوم السابق لهذا التاريخ، فلا تُحسب مشتريات في تقارير الشهر" });
 Object.assign(L.en, { trackDate: "Tracking start date", trackDateS: "Current quantities are recorded as the opening balance at the end of the day before this date, so they are not counted as purchases" });
 Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcut miktarlar bu tarihten önceki günün sonunda açılış bakiyesi olarak kaydedilir; alım sayılmaz" });
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "2.13.0";
+const APPV = "3.0.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -983,7 +983,7 @@ function anRange(st) {
 }
 function anAgg(a, b, cat, mid) {
   const out = {};
-  const mv = list("moves").filter((x) => x.date >= a && x.date <= b && ["in", "use", "waste", "ret"].includes(x.type) && !(x.type === "in" && isOpening(x)));
+  const mv = LM().filter((x) => x.date >= a && x.date <= b && ["in", "use", "waste", "ret"].includes(x.type) && !(x.type === "in" && isOpening(x)));
   for (const x of mv) {
     const m = DB.materials[x.mid];
     if (!m) continue;
@@ -1228,7 +1228,7 @@ function anView(el) {
   };
 }
 function actReport(day) {
-  const mv = list("moves").filter((x) => x.date === day && ["use", "waste", "in"].includes(x.type));
+  const mv = LM().filter((x) => x.date === day && ["use", "waste", "in"].includes(x.type));
   let out = `*${S().shop || "Shopresso"} — ${t("rActT")}*
 ${day}
 `;
@@ -1261,7 +1261,7 @@ function ensureDaily(force) {
   if (r && !r._del && !force) return r;
   const w = num(S().warnDays || 7);
   const nLow = list("materials").filter((m) => onHand(m.id) <= num(m.crit)).length;
-  const nExp = list("batches").filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).length;
+  const nExp = LB().filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).length;
   const y = addDays(d, -1);
   r = Object.assign(r && !r._del ? r : { sent: {} }, {
     id: drId(d),
@@ -1269,7 +1269,7 @@ function ensureDaily(force) {
     at: (/* @__PURE__ */ new Date()).toISOString(),
     nLow,
     nExp,
-    nAct: list("moves").filter((x) => x.date === y && ["use", "waste", "in"].includes(x.type)).length,
+    nAct: LM().filter((x) => x.date === y && ["use", "waste", "in"].includes(x.type)).length,
     low: lowReport(),
     exp: expReport(),
     act: actReport(y)
@@ -1342,7 +1342,8 @@ setInterval(() => {
 function undoMove(id) {
   const x = get("moves", id);
   if (!x) return;
-  const plus = ["in", "adjp"].includes(x.type);
+  if (["xout", "xin", "prod"].includes(x.type) || x.prod) return toast(T3("هذه الحركة جزء من إنتاج أو إرسالية — عدّلها من مكانها", "This move is part of a production or dispatch — change it there", "Bu hareket bir üretim/sevkiyatın parçası"));
+  const plus = PLUS.includes(x.type);
   const parts = x.parts || [];
   if (plus) {
     for (const [bid, q] of parts) {
@@ -1435,7 +1436,7 @@ const t = (k, p) => {
   if (p) for (const x in p) s = s.replace("{" + x + "}", p[x]);
   return s;
 };
-const COLS = ["settings", "users", "materials", "batches", "moves", "audit", "reports", "invoices", "maps"];
+const COLS = ["settings", "users", "materials", "batches", "moves", "audit", "reports", "invoices", "maps", "recipes", "prods", "xfers"];
 let DB = lsGet("sr_db", null) || {};
 COLS.forEach((c) => DB[c] = DB[c] || {});
 let queue = lsGet("sr_queue", []);
@@ -1632,8 +1633,26 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => {
   if (cloud) pull();
 }, 6e4);
-const batchesOf = (mid) => list("batches").filter((b) => b.mid === mid && b.qty > 1e-9);
-const onHand = (mid) => batchesOf(mid).reduce((a, b) => a + b.qty, 0);
+var T3 = (a, e, r) => lang === "ar" ? a : lang === "tr" ? r : e;
+const PLUS = ["in", "adjp", "prod", "xin"];
+const LOCS = () => S().locs || [{ id: "cafe", name: "Shopresso" }, { id: "kitchen", name: "Central kitchen" }];
+let curLoc = lsGet("sr_loc", "cafe");
+const bLoc = (b) => b.loc || "cafe", mLoc = (m) => m.loc || "cafe";
+const LB = () => list("batches").filter((b) => bLoc(b) === curLoc);
+const LM = () => list("moves").filter((m) => mLoc(m) === curLoc);
+const userLocs = (u) => !u ? ["cafe"] : u.role === "admin" ? LOCS().map((l) => l.id) : u.locs && u.locs.length ? u.locs : ["cafe"];
+const locName = (id) => {
+  const l = LOCS().find((x) => x.id === id);
+  return id === "cafe" ? T3("الكافيه", "Café", "Kafe") : id === "kitchen" ? T3("المطبخ المركزي", "Central kitchen", "Merkez mutfak") : l ? l.name : id;
+};
+function setLoc(id) {
+  curLoc = id;
+  lsSet("sr_loc", id);
+  vstate = {};
+  render();
+}
+const batchesOf = (mid, loc) => list("batches").filter((b) => b.mid === mid && b.qty > 1e-9 && bLoc(b) === (loc || curLoc));
+const onHand = (mid, loc) => batchesOf(mid, loc).reduce((a, b) => a + b.qty, 0);
 const fefo = (a, b) => (a.exp || "9999") < (b.exp || "9999") ? -1 : (a.exp || "9999") > (b.exp || "9999") ? 1 : (a.rec || "").localeCompare(b.rec || "");
 function stockStatus(m) {
   const q = onHand(m.id);
@@ -1651,17 +1670,18 @@ function expStatus(b) {
 function logAudit(action, details) {
   put("audit", { ts: (/* @__PURE__ */ new Date()).toISOString(), user: (user == null ? void 0 : user.name) || "-", action, details });
 }
-function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, price }) {
+function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, price, loc, extra }) {
+  loc = loc || curLoc;
   qty = num(qty);
   if (!(qty > 0)) return t("required");
   const m = get("materials", mid);
   if (!m) return t("required");
   const parts = [];
-  if (type === "in" || type === "adjp") {
-    const b = put("batches", { mid, qty, init: qty, exp: exp || "", lot: lot || "", rec: date || todayStr() });
+  if (PLUS.includes(type)) {
+    const b = put("batches", { mid, qty, init: qty, exp: exp || "", lot: lot || "", rec: date || todayStr(), loc });
     parts.push([b.id, qty]);
   } else {
-    let pool = batchId ? [get("batches", batchId)].filter(Boolean) : batchesOf(mid).sort(fefo);
+    let pool = batchId ? [get("batches", batchId)].filter(Boolean) : batchesOf(mid, loc).sort(fefo);
     let expQ = 0;
     if (type === "use") {
       expQ = pool.filter((b) => b.exp && dayDiff(b.exp) < 0).reduce((a, b) => a + b.qty, 0);
@@ -1679,7 +1699,8 @@ function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, p
       parts.push([b.id, take]);
     }
   }
-  const mvo = { ts: (/* @__PURE__ */ new Date()).toISOString(), date: date || todayStr(), type, mid, qty, note: note || "", dest: dest || "", uid: user == null ? void 0 : user.id, uname: user == null ? void 0 : user.name, parts };
+  const mvo = { ts: (/* @__PURE__ */ new Date()).toISOString(), date: date || todayStr(), type, mid, qty, note: note || "", dest: dest || "", uid: user == null ? void 0 : user.id, uname: user == null ? void 0 : user.name, parts, loc };
+  if (extra) Object.assign(mvo, extra);
   if (inv) mvo.inv = inv;
   if (num(price) > 0) mvo.price = num(price);
   put("moves", mvo);
@@ -1714,7 +1735,10 @@ function modal(html, onMount) {
 function closeModal() {
   var _a;
   stopCam();
-  (_a = $("#ov")) == null ? void 0 : _a.remove();
+  try {
+    (_a = $("#ov")) == null ? void 0 : _a.remove();
+  } catch (e) {
+  }
 }
 function setLang(l) {
   lang = l;
@@ -1737,6 +1761,8 @@ function logout() {
   render();
 }
 const IC = {
+  recipes: '<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  xfers: '<path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>',
   invoices: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   inventory: '<path d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10"/>',
@@ -1763,12 +1789,13 @@ function render() {
   if (!list("users").length) return renderSetup(root);
   if (!user) return renderLogin(root);
   resetIdle();
-  const expCount = list("batches").filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length;
-  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
+  const expCount = LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length;
+  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
   root.innerHTML = `<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t("stockroom")}<br>${esc(S().shop && S().shop !== "Shopresso" ? S().shop : "ESTD 2025")}</span></div>
     <div class="sync" id="sync"></div>
     ${langBtns()}
+    ${userLocs(user).length > 1 ? `<div class="seg" id="locsw">${userLocs(user).map((l) => `<button data-loc="${l}" class="${curLoc === l ? "on" : ""}">${l === "kitchen" ? "🍳 " : "☕ "}${esc(locName(l))}</button>`).join("")}</div>` : `<span class="tag t-m">${curLoc === "kitchen" ? "🍳 " : "☕ "}${esc(locName(curLoc))}</span>`}
     <div class="pill"><span class="av">${esc((user.name.trim()[0] || "?").toUpperCase())}</span><span>${esc(user.name)}</span></div>
     <button class="ibtn" id="lo" title="${t("logout")}" aria-label="${t("logout")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
    </div></header>
@@ -1783,6 +1810,7 @@ function render() {
   });
   $("#lo").onclick = logout;
   setSync(syncState);
+  root.querySelectorAll("[data-loc]").forEach((b) => b.onclick = () => setLoc(b.dataset.loc));
   const on = root.querySelector(".tab.on");
   on && on.scrollIntoView({ inline: "center", block: "nearest" });
   (V[view] || V.home)($("#main"));
@@ -1952,6 +1980,13 @@ function renderLogin(root) {
 }
 function doLogin(u) {
   user = u;
+  {
+    const al = userLocs(u);
+    if (!al.includes(curLoc)) {
+      curLoc = al[0];
+      lsSet("sr_loc", curLoc);
+    }
+  }
   vstate = {};
   view = "home";
   logAudit("login", "");
@@ -2000,7 +2035,7 @@ async function bioRegister(u) {
 }
 function notifyExpiry() {
   const w = num(S().warnDays || 7);
-  const bs = list("batches").filter((b) => b.qty > 0 && b.exp);
+  const bs = LB().filter((b) => b.qty > 0 && b.exp);
   const ex = bs.filter((b) => dayDiff(b.exp) < 0).length, so = bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
@@ -2023,7 +2058,7 @@ const initial = (n) => esc((String(n || "?").trim()[0] || "?").toUpperCase());
 const emptyH = () => `<div class="empty"><span class="logo icon"></span>${t("empty")}</div>`;
 function alertsHtml() {
   const w = num(S().warnDays || 7);
-  const bs = list("batches").filter((b) => b.qty > 0 && b.exp);
+  const bs = LB().filter((b) => b.qty > 0 && b.exp);
   const ex = bs.filter((b) => dayDiff(b.exp) < 0).length, so = bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
@@ -2048,6 +2083,9 @@ V.home = (el) => {
   const mon = todayStr().slice(0, 7);
   const dt = (/* @__PURE__ */ new Date()).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : lang, { weekday: "long", day: "numeric", month: "long" });
   el.innerHTML = head(`${t("hello")} ${esc(user.name)}`, t("welcomeSub"), "", dt) + `<div class="actions">${acts.map(([k, l, s]) => `<button class="act ${k}" data-act="${k}"><span class="ic">${icon(k)}</span><span><b>${t(l)}</b><small>${t(s)}</small></span></button>`).join("")}
+   ${can("prod") && curLoc === "kitchen" ? `<button class="act cnt" data-prod="1"><span class="ic">🍳</span><span><b>${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</b><small>${T3("حسب الوصفة — تُخصم المواد تلقائياً", "By recipe — ingredients deducted automatically", "Reçeteye göre")}</small></span></button>` : ""}
+   ${can("xfer") && curLoc === "kitchen" ? `<button class="act cnt" data-xsend="1"><span class="ic">🚚</span><span><b>${T3("إرسالية إلى الكافيه", "Dispatch to the café", "Kafeye sevk")}</b><small>${T3("المنتجات الجاهزة والمواد", "Finished products and items", "Ürünler")}</small></span></button>` : ""}
+   ${(can("xfer") || can("in")) && pendingX().length ? `<button class="act in" data-xrec="1"><span class="ic">📦</span><span><b>${T3("استلام من المطبخ", "Receive from the kitchen", "Mutfaktan teslim al")} (${pendingX().length})</b><small>${T3("إرساليات بالطريق — عدّها وأكّد", "Dispatches in transit — count and confirm", "Yoldaki sevkiyatlar")}</small></span></button>` : ""}
    ${can("inv") ? `<button class="act cnt" data-invscan="1"><span class="ic">🧾</span><span><b>${T3("فاتورة مشتريات", "Purchase invoice", "Alış faturası")}</b><small>${T3("صوّر أو ارفع PDF / XML — يدخل المخزن بالتفصيل", "Photo or PDF / XML — goes into stock line by line", "Foto veya PDF / XML — stoğa satır satır girer")}</small></span></button>` : ""}
    ${isAdmin() ? `<button class="act cnt" data-count="1"><span class="ic">${icon("cnt")}</span><span><b>${t("count")}</b><small>${t("countS")}</small></span></button>` : ""}</div>
    ${alertsHtml()}
@@ -2056,8 +2094,8 @@ V.home = (el) => {
    <div class="grid" style="margin-top:18px">
     <div class="kpi"><span>${t("totalM")}</span><b>${ms.length}</b></div>
     <div class="kpi a"><span>${t("low")}</span><b>${ms.filter((m) => onHand(m.id) <= num(m.crit)).length}</b></div>
-    <div class="kpi r"><span>${t("expired")}</span><b>${list("batches").filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) < 0).length}</b></div>
-    <div class="kpi"><span>${t("monthMoves")}</span><b>${list("moves").filter((m) => {
+    <div class="kpi r"><span>${t("expired")}</span><b>${LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) < 0).length}</b></div>
+    <div class="kpi"><span>${t("monthMoves")}</span><b>${LM().filter((m) => {
     var _a;
     return (_a = m.date) == null ? void 0 : _a.startsWith(mon);
   }).length}</b></div></div>`;
@@ -2070,6 +2108,12 @@ V.home = (el) => {
     render();
   });
   el.querySelector("[data-invscan]") && (el.querySelector("[data-invscan]").onclick = invStart);
+  el.querySelector("[data-prod]") && (el.querySelector("[data-prod]").onclick = () => prodForm());
+  el.querySelector("[data-xsend]") && (el.querySelector("[data-xsend]").onclick = xferSend);
+  el.querySelector("[data-xrec]") && (el.querySelector("[data-xrec]").onclick = () => {
+    const p = pendingX();
+    p.length === 1 ? xferReceive(p[0].id) : (view = "xfers", render());
+  });
   bindGo(el);
 };
 const catOrder = () => {
@@ -2105,7 +2149,7 @@ _${cat}_
 }
 function expReport() {
   const w = num(S().warnDays || 7);
-  const bs = list("batches").filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).sort(fefo);
+  const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).sort(fefo);
   let out = `*${S().shop || "Shopresso"} — ${t("rExpT")}*
 ${todayStr()} · ${t("rSoon", { d: w })}
 `;
@@ -2185,7 +2229,6 @@ async function aiRead(file, mode) {
   if (!data || data.error) throw new Error(t("aiFail"));
   return data;
 }
-const T3 = (a, e, r) => lang === "ar" ? a : lang === "tr" ? r : e;
 const normName = (s) => String(s || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
 const mapKey = (sup, name) => {
   const k = normName(sup) + "|" + normName(name);
@@ -2281,8 +2324,9 @@ function ensureKitchenCat() {
   const st = DB.settings.main;
   if (!st || !isAdmin()) return;
   const cs = st.cats || DEF_CATS;
-  if (!cs.includes(KCAT)) {
-    st.cats = [...cs, KCAT];
+  const add = [KCAT, "Kitchen – products"].filter((c) => !cs.includes(c));
+  if (add.length) {
+    st.cats = [...cs, ...add];
     put("settings", st);
   }
 }
@@ -2475,6 +2519,7 @@ function invReview(data, files, src) {
         total: num(o.querySelector("#h_tot").value),
         src,
         by: user == null ? void 0 : user.name,
+        loc: curLoc,
         lines: []
       };
       for (const x of rows) {
@@ -2555,9 +2600,9 @@ V.invoices = (el) => {
    <select id="iv_mon" style="width:auto"><option value="all">${T3("كل الأشهر", "All months", "Tüm aylar")}</option>${mons.map((m) => `<option ${m === mon ? "selected" : ""}>${m}</option>`).join("")}</select>
    <input id="iv_q" placeholder="${T3("بحث: مورد أو رقم", "Search: supplier or no.", "Ara: tedarikçi veya no")}" value="${esc(vstate.q || "")}" style="width:auto;flex:1;min-width:160px">
    <button class="btn" id="iv_csv">⬇︎ Excel (CSV)</button></div></div>
-  <div class="card"><div class="scroll"><table><thead><tr><th>${T3("التاريخ", "Date", "Tarih")}</th><th>${t("supplier")}</th><th>${t("invNo")}</th><th class="n">${T3("بنود", "Lines", "Satır")}</th><th class="n">${T3("قبل الضريبة", "Before VAT", "KDV hariç")}</th><th class="n">KDV</th><th class="n">${T3("الإجمالي", "Total", "Toplam")}</th><th>${T3("المصدر", "Source", "Kaynak")}</th><th>${T3("أدخلها", "By", "Giren")}</th></tr></thead><tbody>
-  ${rows.map((v) => `<tr data-iv="${v.id}" style="cursor:pointer"><td style="white-space:nowrap">${esc(v.date || "")}</td><td><b>${esc(v.supplier || "—")}</b></td><td>${esc(v.no || "")}</td><td class="n">${nL(v)}</td><td class="n">${v.net ? "₺" + fmt(num(v.net)) : "·"}</td><td class="n">${v.vat ? "₺" + fmt(num(v.vat)) : "·"}</td><td class="n"><b>${v.total ? "₺" + fmt(num(v.total)) : "·"}</b></td><td>${{ ai: "🤖 AI", xml: "📄 XML", edit: "✏️" }[v.src] || "✍️"}</td><td>${esc(v.by || "")}</td></tr>`).join("") || `<tr><td colspan="9" class="sub">${t("empty")}</td></tr>`}
-  </tbody>${rows.length ? `<tfoot><tr><td colspan="4"><b>${T3("المجموع", "Total", "Toplam")} (${rows.length})</b></td><td class="n"><b>₺${fmt(Math.round(tot("net")))}</b></td><td class="n"><b>₺${fmt(Math.round(tot("vat")))}</b></td><td class="n"><b>₺${fmt(Math.round(tot("total")))}</b></td><td colspan="2"></td></tr></tfoot>` : ""}</table></div></div>`;
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T3("التاريخ", "Date", "Tarih")}</th><th>${t("supplier")}</th><th>${t("invNo")}</th><th class="n">${T3("بنود", "Lines", "Satır")}</th><th class="n">${T3("قبل الضريبة", "Before VAT", "KDV hariç")}</th><th class="n">KDV</th><th class="n">${T3("الإجمالي", "Total", "Toplam")}</th><th>${T3("المصدر", "Source", "Kaynak")}</th><th>${T3("الموقع", "Location", "Konum")}</th><th>${T3("أدخلها", "By", "Giren")}</th></tr></thead><tbody>
+  ${rows.map((v) => `<tr data-iv="${v.id}" style="cursor:pointer"><td style="white-space:nowrap">${esc(v.date || "")}</td><td><b>${esc(v.supplier || "—")}</b></td><td>${esc(v.no || "")}</td><td class="n">${nL(v)}</td><td class="n">${v.net ? "₺" + fmt(num(v.net)) : "·"}</td><td class="n">${v.vat ? "₺" + fmt(num(v.vat)) : "·"}</td><td class="n"><b>${v.total ? "₺" + fmt(num(v.total)) : "·"}</b></td><td>${{ ai: "🤖 AI", xml: "📄 XML", edit: "✏️" }[v.src] || "✍️"}</td><td>${(v.loc || "cafe") === "kitchen" ? "🍳" : "☕"} ${esc(locName(v.loc || "cafe"))}</td><td>${esc(v.by || "")}</td></tr>`).join("") || `<tr><td colspan="10" class="sub">${t("empty")}</td></tr>`}
+  </tbody>${rows.length ? `<tfoot><tr><td colspan="4"><b>${T3("المجموع", "Total", "Toplam")} (${rows.length})</b></td><td class="n"><b>₺${fmt(Math.round(tot("net")))}</b></td><td class="n"><b>₺${fmt(Math.round(tot("vat")))}</b></td><td class="n"><b>₺${fmt(Math.round(tot("total")))}</b></td><td colspan="3"></td></tr></tfoot>` : ""}</table></div></div>`;
   $("#iv_new").onclick = invStart;
   $("#iv_mon").onchange = (e) => {
     vstate.mon = e.target.value;
@@ -2734,13 +2779,13 @@ function invApply(v, orig, lines) {
   });
   const err = invApply0(v, orig, lines);
   if (err) {
-    undone.forEach((x) => applyMove({ type: "use", mid: x.mid, qty: x.qty, dest: x.dest, note: x.note }));
+    undone.forEach((x) => applyMove({ type: "use", mid: x.mid, qty: x.qty, dest: x.dest, note: x.note, loc: x.loc || "cafe" }));
     return err;
   }
   for (const l of lines) {
     const sq = l.mid && l.mid !== "__skip" ? Math.round(l.qty * l.per * 1e6) / 1e6 : 0;
     if (l.dir && sq > 0) {
-      const e2 = applyMove({ type: "use", mid: l.mid, qty: sq, dest: kitchenDest(), note: `${t("inv")} ${v.no || ""} — ${T3("صرف مباشر للمطبخ", "straight to kitchen", "doğrudan mutfağa")}`.trim() });
+      const e2 = applyMove({ type: "use", mid: l.mid, qty: sq, loc: v.loc || "cafe", dest: kitchenDest(), note: `${t("inv")} ${v.no || ""} — ${T3("صرف مباشر للمطبخ", "straight to kitchen", "doğrudan mutfağa")}`.trim() });
       if (!e2) l.use = applyMove.last;
     }
   }
@@ -2805,7 +2850,7 @@ function invApply0(v, orig, lines) {
       invCost(l.mid);
     } else {
       const [, l, sq, cost] = op;
-      const err = applyMove({ type: "in", mid: l.mid, qty: sq, exp: l.exp, lot: l.lot, note: `${t("inv")} ${v.no || ""}`.trim(), inv: v.id, price: cost, date: v.rec || todayStr() });
+      const err = applyMove({ type: "in", mid: l.mid, qty: sq, exp: l.exp, lot: l.lot, note: `${t("inv")} ${v.no || ""}`.trim(), inv: v.id, price: cost, date: v.rec || todayStr(), loc: v.loc || "cafe" });
       if (err) return err;
       l.mv = applyMove.last;
       invCost(l.mid);
@@ -2821,6 +2866,263 @@ function invCost(mid) {
     put("materials", m);
   }
 }
+const PCAT = "Kitchen – products";
+const matCost = (mid) => num((get("materials", mid) || {}).cost);
+function recipeCost(r) {
+  const mat = (r.lines || []).reduce((a, l) => a + num(l.qty) * matCost(l.mid), 0);
+  const tot = mat * (1 + num(r.waste) / 100);
+  const y = num(r.yield) || 1;
+  return { mat, tot, unit: tot / y };
+}
+function recipeMargin(r) {
+  var _a, _b, _c;
+  const c = recipeCost(r).unit;
+  const net = num(r.price) / (1 + num((_a = r.vat) != null ? _a : 10) / 100);
+  return net > 0 ? { net, margin: (net - c) / net * 100, suggested: c / (1 - num(r.target || 60) / 100) * (1 + num((_b = r.vat) != null ? _b : 10) / 100) } : { net: 0, margin: null, suggested: c / (1 - num(r.target || 60) / 100) * (1 + num((_c = r.vat) != null ? _c : 10) / 100) };
+}
+const pendingX = () => list("xfers").filter((x) => x.status === "sent" && x.to === curLoc);
+V.recipes = (el) => {
+  if (!(can("prod") || isAdmin())) return V.home(el);
+  const rs = list("recipes").sort((a, b) => a.name.localeCompare(b.name));
+  el.innerHTML = head("📋 " + T3("الوصفات والتسعير", "Recipes & pricing", "Reçeteler ve fiyat"), T3("تكلفة كل منتج تُحسب من آخر أسعار الفواتير + نسبة الهدر. ضع سعر البيع والهامش المستهدف لترى الربح.", "Each product’s cost comes from the latest invoice prices + waste %. Set the selling price and target margin to see the profit.", "Her ürünün maliyeti son fatura fiyatları + fire % ile hesaplanır.")) + `<div class="card"><div class="row"><button class="btn p" id="rc_new">+ ${T3("وصفة جديدة", "New recipe", "Yeni reçete")}</button>${can("prod") ? `<button class="btn" id="rc_prod">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}</div></div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("العائد", "Yield", "Verim")}</th><th class="n">${T3("تكلفة القطعة", "Unit cost", "Birim maliyet")}</th><th class="n">${T3("سعر البيع", "Price", "Fiyat")}</th><th class="n">${T3("الهامش", "Margin", "Marj")}</th><th class="n">${T3("السعر المقترح", "Suggested", "Önerilen")}</th><th class="n">${T3("في الثلاجة", "In stock", "Stokta")}</th></tr></thead><tbody>
+  ${rs.map((r) => {
+    const c = recipeCost(r), mg = recipeMargin(r);
+    const low = mg.margin != null && mg.margin < num(r.target || 60);
+    return `<tr data-rc="${r.id}" style="cursor:pointer"><td><b>${esc(r.name)}</b>${(r.lines || []).some((l) => !matCost(l.mid)) ? ` <span class="tag t-r">${T3("مادة بلا سعر", "item without cost", "fiyatsız kalem")}</span>` : ""}</td><td class="n">${fmt(num(r.yield))}</td><td class="n">₺${fmt(Math.round(c.unit * 100) / 100)}</td><td class="n">${r.price ? "₺" + fmt(num(r.price)) : "·"}</td><td class="n">${mg.margin == null ? "·" : `<span class="tag ${low ? "t-r" : "t-g"}">${mg.margin.toFixed(0)}%</span>`}</td><td class="n">₺${fmt(Math.ceil(mg.suggested))}</td><td class="n">${r.pid ? fmt(onHand(r.pid)) : "·"}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="sub">${t("empty")}</td></tr>`}
+  </tbody></table></div><p class="sub" style="margin-top:8px">${T3("الهامش = (السعر بدون KDV − التكلفة) ÷ السعر بدون KDV. السعر المقترح يحقق الهامش المستهدف ويشمل KDV.", "Margin = (price before VAT − cost) ÷ price before VAT. The suggested price meets the target margin and includes VAT.", "Marj = (KDV hariç fiyat − maliyet) ÷ KDV hariç fiyat.")}</p></div>`;
+  $("#rc_new").onclick = () => recipeForm();
+  $("#rc_prod") && ($("#rc_prod").onclick = () => prodForm());
+  el.querySelectorAll("[data-rc]").forEach((r) => r.onclick = () => recipeForm(r.dataset.rc));
+};
+function recipeForm(id) {
+  const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 5, vat: 10, target: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
+  const ms = list("materials").filter((m) => m.cat !== PCAT).sort(byCat);
+  const draw = () => {
+    var _a;
+    modal(`<h2>📋 ${id ? T3("تعديل وصفة", "Edit recipe", "Reçeteyi düzenle") : T3("وصفة جديدة", "New recipe", "Yeni reçete")}</h2><form id="rf" novalidate>
+   <label>${T3("اسم المنتج", "Product name", "Ürün adı")} *<input id="r_n" value="${esc(r.name)}" required></label>
+   <div class="f2"><label>${T3("العائد: كم قطعة تنتج الوصفة", "Yield: pieces per batch", "Verim: parti başına adet")}<input id="r_y" type="number" step="any" value="${num(r.yield)}"></label><label>${T3("الصلاحية (أيام)", "Shelf life (days)", "Raf ömrü (gün)")}<input id="r_s" type="number" step="any" value="${num(r.shelf)}"></label></div>
+   <h3 style="margin:12px 0 6px">${T3("المكونات (لكامل الوصفة)", "Ingredients (for the whole batch)", "Malzemeler (tüm parti için)")}</h3>
+   ${r.lines.map((l, i) => {
+      const m = get("materials", l.mid);
+      return `<div class="row" data-li="${i}" style="flex-wrap:nowrap;margin-bottom:6px"><select class="r_m" style="flex:2"><option value="">${T3("— مادة —", "— item —", "— malzeme —")}</option>${ms.map((x) => `<option value="${x.id}" ${x.id === l.mid ? "selected" : ""}>${esc(x.name)} (${esc(x.unit)})</option>`).join("")}</select><input class="r_q" type="number" step="any" value="${num(l.qty) || ""}" placeholder="${m ? esc(m.unit) : ""}" style="flex:1;min-width:70px"><span class="sub r_c" style="min-width:70px;text-align:end"></span><button type="button" class="btn sm d" data-rm="${i}">✕</button></div>`;
+    }).join("")}
+   <button type="button" class="btn sm" id="r_add">+ ${T3("مكوّن", "Ingredient", "Malzeme")}</button>
+   <div class="f2" style="margin-top:10px"><label>${T3("هدر الوصفة %", "Recipe waste %", "Fire %")}<input id="r_w" type="number" step="any" value="${num(r.waste)}"></label><label>KDV %<input id="r_v" type="number" step="any" value="${num((_a = r.vat) != null ? _a : 10)}"></label></div>
+   <div class="f2"><label>${T3("سعر البيع (مع KDV)", "Selling price (incl. VAT)", "Satış fiyatı (KDV dahil)")}<input id="r_p" type="number" step="any" value="${num(r.price) || ""}"></label><label>${T3("الهامش المستهدف %", "Target margin %", "Hedef marj %")}<input id="r_t" type="number" step="any" value="${num(r.target || 60)}"></label></div>
+   <div class="card" id="r_sum" style="margin:10px 0"></div>
+   <div class="row"><button class="btn p" type="submit">${t("save")}</button><span class="sp"></span>${id && isAdmin() ? `<button type="button" class="btn d" id="r_del">${t("del")}</button>` : ""}<button type="button" class="btn" id="r_x">${t("cancel")}</button></div></form>`, (o) => {
+      const read = () => {
+        r.name = o.querySelector("#r_n").value.trim();
+        r.yield = num(o.querySelector("#r_y").value);
+        r.shelf = num(o.querySelector("#r_s").value);
+        r.waste = num(o.querySelector("#r_w").value);
+        r.vat = num(o.querySelector("#r_v").value);
+        r.price = num(o.querySelector("#r_p").value);
+        r.target = num(o.querySelector("#r_t").value);
+        o.querySelectorAll("[data-li]").forEach((d) => {
+          const l = r.lines[+d.dataset.li];
+          l.mid = d.querySelector(".r_m").value;
+          l.qty = num(d.querySelector(".r_q").value);
+        });
+      };
+      const sum = () => {
+        read();
+        o.querySelectorAll("[data-li]").forEach((d) => {
+          const l = r.lines[+d.dataset.li];
+          const c2 = num(l.qty) * matCost(l.mid);
+          d.querySelector(".r_c").textContent = l.mid ? matCost(l.mid) ? "₺" + fmt(Math.round(c2 * 100) / 100) : T3("بلا سعر", "no cost", "fiyatsız") : "";
+        });
+        const c = recipeCost(r), mg = recipeMargin(r);
+        o.querySelector("#r_sum").innerHTML = `<b>${T3("تكلفة الوصفة", "Batch cost", "Parti maliyeti")}: ₺${fmt(Math.round(c.tot * 100) / 100)}</b> · ${T3("تكلفة القطعة", "Unit cost", "Birim")}: <b>₺${fmt(Math.round(c.unit * 100) / 100)}</b><br>${mg.margin != null ? `${T3("الهامش بسعرك", "Margin at your price", "Fiyatınızla marj")}: <b class="${mg.margin < num(r.target) ? "dn" : ""}">${mg.margin.toFixed(1)}%</b> · ` : ""}${T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
+      };
+      o.querySelectorAll("input,select").forEach((x) => x.addEventListener("input", sum));
+      o.querySelectorAll("select").forEach((x) => x.addEventListener("change", sum));
+      sum();
+      o.querySelector("#r_add").onclick = () => {
+        read();
+        r.lines.push({ mid: "", qty: 0 });
+        draw();
+      };
+      o.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => {
+        read();
+        r.lines.splice(+b.dataset.rm, 1);
+        draw();
+      });
+      o.querySelector("#r_x").onclick = closeModal;
+      const dl = o.querySelector("#r_del");
+      dl && (dl.onclick = () => {
+        if (!confirm(T3("حذف الوصفة؟", "Delete the recipe?", "Reçete silinsin mi?"))) return;
+        del("recipes", id);
+        closeModal();
+        render();
+      });
+      o.querySelector("#rf").onsubmit = (e) => {
+        e.preventDefault();
+        read();
+        if (!r.name) return toast(t("name") + " — " + t("required"));
+        if (!(r.yield > 0)) return toast(T3("العائد مطلوب", "Yield is required", "Verim gerekli"));
+        r.lines = r.lines.filter((l) => l.mid && num(l.qty) > 0);
+        if (!r.lines.length) return toast(T3("أضف مكوّناً واحداً على الأقل", "Add at least one ingredient", "En az bir malzeme ekleyin"));
+        const c = recipeCost(r);
+        let p = r.pid && get("materials", r.pid);
+        if (!p) {
+          p = put("materials", { name: r.name, barcode: "", cat: PCAT, storage: "fridge", unit: "pcs", crit: 0, target: 0, trackExp: true, shelf: r.shelf, cost: Math.round(c.unit * 100) / 100, img: "" });
+          r.pid = p.id;
+        } else {
+          p.name = r.name;
+          p.shelf = r.shelf;
+          p.cost = Math.round(c.unit * 100) / 100;
+          put("materials", p);
+        }
+        put("recipes", r);
+        logAudit(id ? "recipe edited" : "recipe added", r.name);
+        closeModal();
+        toast(t("saved"));
+        render();
+      };
+    });
+  };
+  draw();
+}
+function prodForm(rid) {
+  const rs = list("recipes").sort((a, b) => a.name.localeCompare(b.name));
+  if (!rs.length) return toast(T3("أضف وصفة أولاً", "Add a recipe first", "Önce bir reçete ekleyin"));
+  let r = get("recipes", rid) || rs[0], n = 1;
+  const draw = () => {
+    const need = (r.lines || []).map((l) => ({ l, m: get("materials", l.mid), q: num(l.qty) * n, have: onHand(l.mid) }));
+    const short = need.filter((x) => x.q > x.have + 1e-9);
+    const c = recipeCost(r);
+    modal(`<h2>🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")} — ${esc(locName(curLoc))}</h2>
+   <label>${T3("الوصفة", "Recipe", "Reçete")}<select id="p_r">${rs.map((x) => `<option value="${x.id}" ${x.id === r.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label>${T3("عدد الدفعات (كم مرة حضّرت الوصفة)", "Batches (how many times you made the recipe)", "Parti sayısı")}<input id="p_n" type="number" step="any" min="0" value="${n}"></label>
+   <p><b>${T3("سينتج", "Will produce", "Üretilecek")}: ${fmt(num(r.yield) * n)} × ${esc(r.name)}</b> · ${T3("الصلاحية حتى", "expires", "SKT")} ${addDays(todayStr(), num(r.shelf))} · ${T3("تكلفة القطعة", "unit cost", "birim")} ₺${fmt(Math.round(c.unit * 100) / 100)}</p>
+   <table><thead><tr><th>${T3("المادة", "Item", "Malzeme")}</th><th class="n">${T3("المطلوب", "Needed", "Gerekli")}</th><th class="n">${T3("المتوفر هنا", "Here", "Burada")}</th></tr></thead><tbody>${need.map((x) => `<tr><td>${esc(x.m ? x.m.name : "?")}</td><td class="n">${fmt(x.q)} ${esc(x.m ? x.m.unit : "")}</td><td class="n ${x.q > x.have + 1e-9 ? "dn" : ""}">${fmt(x.have)}</td></tr>`).join("")}</tbody></table>
+   ${short.length ? `<p class="sub" style="color:var(--red)">⚠️ ${T3("كمية غير كافية في هذا الموقع — سجّل فاتورة المواد أو استلامها أولاً", "Not enough here — record the invoice or receipt first", "Burada yeterli değil — önce fatura/girişi kaydedin")}</p>` : ""}
+   <div class="row" style="margin-top:12px"><button class="btn p" id="p_ok" ${short.length || !(n > 0) ? "disabled" : ""}>${T3("تأكيد الإنتاج", "Confirm production", "Üretimi onayla")}</button><span class="sp"></span><button class="btn" id="p_x">${t("cancel")}</button></div>`, (o) => {
+      o.querySelector("#p_r").onchange = (e) => {
+        r = get("recipes", e.target.value);
+        draw();
+      };
+      o.querySelector("#p_n").onchange = (e) => {
+        n = num(e.target.value);
+        draw();
+      };
+      o.querySelector("#p_x").onclick = closeModal;
+      o.querySelector("#p_ok").onclick = () => {
+        const pid = uid();
+        const ids = [];
+        for (const x of need) {
+          const err2 = applyMove({ type: "use", mid: x.l.mid, qty: x.q, dest: T3("إنتاج", "Production", "Üretim"), note: `${T3("إنتاج", "Production", "Üretim")}: ${r.name}`, extra: { prod: pid } });
+          if (err2) {
+            ids.forEach((i) => {
+              const mv = get("moves", i);
+              if (mv) for (const [bid, q] of mv.parts) {
+                const b = DB.batches[bid];
+                if (b) {
+                  b.qty += q;
+                  delete b._del;
+                  put("batches", b);
+                }
+              }
+              del("moves", i);
+            });
+            return toast(err2);
+          }
+          ids.push(applyMove.last);
+        }
+        const qty = num(r.yield) * n;
+        const err = applyMove({ type: "prod", mid: r.pid, qty, exp: addDays(todayStr(), num(r.shelf)), lot: "P" + todayStr().replace(/-/g, "").slice(2), note: `${r.name} × ${fmt(n)}`, price: Math.round(c.unit * 100) / 100, extra: { prod: pid } });
+        if (err) return toast(err);
+        const p = get("materials", r.pid);
+        if (p) {
+          p.cost = Math.round(c.unit * 100) / 100;
+          put("materials", p);
+        }
+        put("prods", { id: pid, date: todayStr(), rid: r.id, name: r.name, n, qty, cost: Math.round(c.tot * n * 100) / 100, loc: curLoc, by: user == null ? void 0 : user.name });
+        logAudit("production", `${r.name} × ${fmt(qty)}`);
+        closeModal();
+        toast(t("saved"));
+        render();
+      };
+    });
+  };
+  draw();
+}
+function xferSend() {
+  const to = "cafe";
+  const items = list("materials").map((m) => ({ m, have: onHand(m.id) })).filter((x) => x.have > 1e-9).sort((a, b) => (a.m.cat === PCAT ? 0 : 1) - (b.m.cat === PCAT ? 0 : 1) || a.m.name.localeCompare(b.m.name));
+  modal(`<h2>🚚 ${T3("إرسالية إلى", "Dispatch to", "Sevkiyat:")} ${esc(locName(to))}</h2><p class="sub">${T3("أدخل الكميات المرسلة. تُخصم من المطبخ الآن وتُضاف للكافيه عند تأكيد الاستلام هناك.", "Enter the quantities sent. They leave the kitchen now and are added at the café once received there.", "Gönderilen miktarları girin.")}</p>
+   <div class="scroll" style="max-height:55vh"><table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th class="n">${T3("المتوفر", "On hand", "Stok")}</th><th class="n">${T3("أرسل", "Send", "Gönder")}</th></tr></thead><tbody>${items.map((x) => `<tr><td>${x.m.cat === PCAT ? "🍳 " : ""}${esc(x.m.name)}</td><td class="n">${fmt(x.have)} ${esc(x.m.unit)}</td><td class="n"><input data-x="${x.m.id}" type="number" step="any" min="0" max="${x.have}" style="width:90px"></td></tr>`).join("") || `<tr><td colspan="3" class="sub">${t("empty")}</td></tr>`}</tbody></table></div>
+   <div class="row" style="margin-top:12px"><button class="btn p" id="x_ok">${T3("إرسال", "Send", "Gönder")}</button><span class="sp"></span><button class="btn" id="x_x">${t("cancel")}</button></div>`, (o) => {
+    o.querySelector("#x_x").onclick = closeModal;
+    o.querySelector("#x_ok").onclick = () => {
+      const sel = [...o.querySelectorAll("[data-x]")].map((i) => ({ mid: i.dataset.x, q: num(i.value) })).filter((x) => x.q > 0);
+      if (!sel.length) return toast(t("required"));
+      for (const x of sel) if (x.q > onHand(x.mid) + 1e-9) return toast(t("notEnough", { q: fmt(onHand(x.mid)) }));
+      const id = uid();
+      const no = String(list("xfers").length + 1).padStart(4, "0");
+      const lines = [];
+      for (const x of sel) {
+        const err = applyMove({ type: "xout", mid: x.mid, qty: x.q, note: `${T3("إرسالية", "Dispatch", "Sevk")} #${no}`, dest: locName(to), extra: { xfer: id } });
+        if (err) return toast(err);
+        const mv = get("moves", applyMove.last);
+        for (const [bid, q] of mv.parts) {
+          const b = DB.batches[bid] || {};
+          lines.push({ mid: x.mid, qty: q, exp: b.exp || "", lot: b.lot || "", cost: matCost(x.mid) });
+        }
+      }
+      put("xfers", { id, no, date: todayStr(), ts: (/* @__PURE__ */ new Date()).toISOString(), from: curLoc, to, by: user == null ? void 0 : user.name, status: "sent", lines });
+      logAudit("dispatch sent", `#${no} · ${lines.length}`);
+      closeModal();
+      toast(t("saved"));
+      render();
+    };
+  });
+}
+function xferReceive(id) {
+  const x = get("xfers", id);
+  if (!x) return;
+  modal(`<h2>📦 ${T3("استلام إرسالية", "Receive dispatch", "Sevkiyat teslim al")} #${esc(x.no)}</h2><p class="sub">${T3("من", "From", "Gönderen")} ${esc(locName(x.from))} · ${esc(x.date)} · ${esc(x.by || "")} — ${T3("عدّ ما وصل فعلاً وعدّل إن اختلف.", "count what actually arrived and correct any difference.", "gelenleri sayın.")}</p>
+   <table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th>${t("expDate")}</th><th class="n">${T3("أُرسل", "Sent", "Gönderilen")}</th><th class="n">${T3("وصل", "Arrived", "Gelen")}</th></tr></thead><tbody>${x.lines.map((l, i) => {
+    const m = get("materials", l.mid) || {};
+    return `<tr><td>${esc(m.name || "?")}</td><td>${esc(l.exp || "—")}</td><td class="n">${fmt(l.qty)} ${esc(m.unit || "")}</td><td class="n"><input data-r="${i}" type="number" step="any" min="0" value="${l.qty}" style="width:90px"></td></tr>`;
+  }).join("")}</tbody></table>
+   <div class="row" style="margin-top:12px"><button class="btn p" id="r_ok">${T3("تأكيد الاستلام", "Confirm receipt", "Teslimi onayla")}</button><span class="sp"></span><button class="btn" id="r_x">${t("cancel")}</button></div>`, (o) => {
+    o.querySelector("#r_x").onclick = closeModal;
+    o.querySelector("#r_ok").onclick = () => {
+      const got = x.lines.map((l, i) => num(o.querySelector(`[data-r="${i}"]`).value));
+      let short = 0;
+      x.lines.forEach((l, i) => {
+        const q = Math.min(got[i], l.qty);
+        if (q > 0) applyMove({ type: "xin", mid: l.mid, qty: q, exp: l.exp, lot: l.lot, price: l.cost, note: `${T3("إرسالية", "Dispatch", "Sevk")} #${x.no}`, loc: x.to, extra: { xfer: x.id } });
+        if (got[i] < l.qty - 1e-9) short++;
+      });
+      x.status = "done";
+      x.rec = { by: user == null ? void 0 : user.name, date: todayStr(), got };
+      put("xfers", x);
+      logAudit("dispatch received", `#${x.no}${short ? " · " + short + " short" : ""}`);
+      closeModal();
+      toast(short ? T3(`تم — ${short} بنود ناقصة سُجّلت`, `Done — ${short} short lines recorded`, `Tamam — ${short} eksik`) : t("saved"));
+      render();
+    };
+  });
+}
+V.xfers = (el) => {
+  if (!(can("xfer") || isAdmin())) return V.home(el);
+  const xs = list("xfers").sort((a, b) => String(b.ts || b.date).localeCompare(a.ts || a.date));
+  el.innerHTML = head("🚚 " + T3("الإرساليات", "Dispatches", "Sevkiyatlar"), T3("من المطبخ المركزي إلى الكافيه", "From the central kitchen to the café", "Merkez mutfaktan kafeye")) + `<div class="card"><div class="row">${curLoc === "kitchen" ? `<button class="btn p" id="xs_new">🚚 ${T3("إرسالية جديدة", "New dispatch", "Yeni sevkiyat")}</button>` : ""}</div></div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>#</th><th>${T3("التاريخ", "Date", "Tarih")}</th><th>${T3("أرسلها", "Sent by", "Gönderen")}</th><th class="n">${T3("بنود", "Lines", "Satır")}</th><th>${T3("الحالة", "Status", "Durum")}</th><th>${T3("استلمها", "Received by", "Teslim alan")}</th></tr></thead><tbody>
+  ${xs.map((x) => {
+    var _a;
+    const short = x.rec ? x.lines.filter((l, i) => num(x.rec.got[i]) < l.qty - 1e-9).length : 0;
+    return `<tr ${x.status === "sent" && x.to === curLoc ? `data-xr="${x.id}" style="cursor:pointer"` : ""}><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.by || "")}</td><td class="n">${x.lines.length}</td><td>${x.status === "sent" ? `<span class="tag t-m">${T3("بالطريق", "In transit", "Yolda")}</span>` : `<span class="tag ${short ? "t-r" : "t-g"}">${short ? T3("ناقص", "Short", "Eksik") + " (" + short + ")" : T3("مستلمة", "Received", "Teslim")}</span>`}</td><td>${esc(((_a = x.rec) == null ? void 0 : _a.by) || "")}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="sub">${t("empty")}</td></tr>`}</tbody></table></div></div>`;
+  $("#xs_new") && ($("#xs_new").onclick = xferSend);
+  el.querySelectorAll("[data-xr]").forEach((r) => r.onclick = () => xferReceive(r.dataset.xr));
+};
 function aiBtn(id, label) {
   return `<label class="btn sm ai" style="margin:0" id="${id}_l">${icon("cam")} ${label}<input type="file" accept="image/*" capture="environment" id="${id}" hidden></label>`;
 }
@@ -3509,7 +3811,7 @@ function materialForm(id) {
 }
 V.expiry = (el) => {
   const w = num(S().warnDays || 7);
-  const bs = list("batches").filter((b) => b.qty > 1e-9 && b.exp && get("materials", b.mid)).sort(fefo);
+  const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && get("materials", b.mid)).sort(fefo);
   const grp = [["r", bs.filter((b) => dayDiff(b.exp) < 0), t("expired")], ["a", bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
@@ -3552,12 +3854,12 @@ V.movements = (el) => {
   const draw = () => {
     const q = (st.q || "").toLowerCase();
     const mo = st.month || todayStr().slice(0, 7);
-    const mv = list("moves").filter((x) => {
+    const mv = LM().filter((x) => {
       var _a;
       return ((_a = x.date) == null ? void 0 : _a.startsWith(mo)) && (!st.type || x.type === st.type);
     }).map((x) => __spreadProps(__spreadValues({}, x), { m: get("materials", x.mid) || DB.materials[x.mid] })).filter((x) => x.m && (!q || x.m.name.toLowerCase().includes(q))).sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 500);
-    const sign = (x) => ["in", "adjp"].includes(x.type) ? "+" : "−";
-    $("#tb").innerHTML = mv.map((x) => `<tr><td style="white-space:nowrap">${x.date}</td><td><b>${esc(x.m.name)}</b></td><td><span class="tag ${["in", "adjp"].includes(x.type) ? "t-g" : x.type === "waste" ? "t-r" : "t-m"}">${L[lang].mt[x.type]}</span></td><td class="n">${sign(x)}${fmt(x.qty)} ${esc(x.m.unit)}</td><td>${esc([x.dest, x.note].filter(Boolean).join(" · "))}${x.inv && get("invoices", x.inv) ? ` <button class="btn sm" data-inv="${x.inv}" title="${t("invView")}">🧾</button>` : ""}</td><td>${esc(x.uname || "")}</td>${isAdmin() ? `<td class="noprint"><button class="btn sm" data-undo="${x.id}">↶ ${t("undo")}</button></td>` : ""}</tr>`).join("") || `<tr><td colspan="7">${emptyH()}</td></tr>`;
+    const sign = (x) => PLUS.includes(x.type) ? "+" : "−";
+    $("#tb").innerHTML = mv.map((x) => `<tr><td style="white-space:nowrap">${x.date}</td><td><b>${esc(x.m.name)}</b></td><td><span class="tag ${PLUS.includes(x.type) ? "t-g" : x.type === "waste" ? "t-r" : "t-m"}">${L[lang].mt[x.type]}</span></td><td class="n">${sign(x)}${fmt(x.qty)} ${esc(x.m.unit)}</td><td>${esc([x.dest, x.note].filter(Boolean).join(" · "))}${x.inv && get("invoices", x.inv) ? ` <button class="btn sm" data-inv="${x.inv}" title="${t("invView")}">🧾</button>` : ""}</td><td>${esc(x.uname || "")}</td>${isAdmin() ? `<td class="noprint"><button class="btn sm" data-undo="${x.id}">↶ ${t("undo")}</button></td>` : ""}</tr>`).join("") || `<tr><td colspan="7">${emptyH()}</td></tr>`;
     $("#tb").querySelectorAll("[data-inv]").forEach((b) => b.onclick = () => invModal(b.dataset.inv));
     $("#tb").querySelectorAll("[data-undo]").forEach((b) => b.onclick = () => {
       if (b.dataset.sure) return undoMove(b.dataset.undo);
@@ -3584,17 +3886,17 @@ V.movements = (el) => {
 };
 function monthReport(mo) {
   const ms = list("materials").sort((a, b) => a.name.localeCompare(b.name));
-  const mv = list("moves");
+  const mv = LM();
   return ms.map((m) => {
     const r = { m, open: 0, in: 0, use: 0, waste: 0, ret: 0, adj: 0 };
     for (const x of mv) {
       if (x.mid !== m.id) continue;
-      const s = ["in", "adjp"].includes(x.type) ? 1 : -1;
+      const s = PLUS.includes(x.type) ? 1 : -1;
       if (x.date < mo + "-01" || x.date.startsWith(mo) && x.type === "in" && isOpening(x)) {
         r.open += s * x.qty;
       } else if (x.date.startsWith(mo)) {
-        if (x.type === "in") r.in += x.qty;
-        else if (x.type === "use") r.use += x.qty;
+        if (["in", "prod", "xin"].includes(x.type)) r.in += x.qty;
+        else if (["use", "xout"].includes(x.type)) r.use += x.qty;
         else if (x.type === "waste") r.waste += x.qty;
         else if (x.type === "ret") r.ret += x.qty;
         else r.adj += s * x.qty;
@@ -3703,7 +4005,8 @@ function userForm(id) {
    <div class="f2"><label>${t("name")} *<input id="u_n" value="${esc(u.name)}" required autofocus></label><label>${t("username")} *<input id="u_u" value="${esc(u.username)}" required autocapitalize="off"></label>
    <label>${t("password")}<div class="pwrap"><input id="u_p" type="password" autocomplete="off" autocapitalize="off" placeholder="${id ? t("pinHint") : t("passOpt")}"><button type="button" class="eye" data-eye="u_p">${t("pwShow")}</button></div></label><label>${t("pin")}<input id="u_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" ${id ? `placeholder="${t("pinHint")}"` : ""}></label></div>
    <label>${t("role")}<select id="u_r">${["admin", "staff", "viewer"].map((r) => `<option value="${r}" ${u.role === r ? "selected" : ""}>${t(r)}</option>`).join("")}</select></label>
-   <div id="pp"><p style="font-weight:700;color:var(--mut);font-size:14px;margin:0 0 6px">${t("perms")}</p><div class="row" style="margin-bottom:12px">${[...MOVE_PERMS, "inv"].map((p) => `<label class="chk" style="margin:0 12px 0 0"><input type="checkbox" value="${p}" ${(u.perms || []).includes(p) ? "checked" : ""}> ${p === "inv" ? "🧾 " + T3("فواتير المشتريات", "Purchase invoices", "Alış faturaları") : t({ in: "receive", use: "use", waste: "waste", ret: "ret" }[p])}</label>`).join("")}</div></div>
+   <div id="ploc"><p style="font-weight:700;color:var(--mut);font-size:14px;margin:0 0 6px">${T3("المواقع", "Locations", "Konumlar")}</p><div class="row" style="margin-bottom:12px">${LOCS().map((l) => `<label class="chk" style="margin:0 12px 0 0"><input type="checkbox" value="${l.id}" ${(u.locs && u.locs.length ? u.locs : ["cafe"]).includes(l.id) ? "checked" : ""}> ${l.id === "kitchen" ? "🍳" : "☕"} ${esc(locName(l.id))}</label>`).join("")}</div></div>
+   <div id="pp"><p style="font-weight:700;color:var(--mut);font-size:14px;margin:0 0 6px">${t("perms")}</p><div class="row" style="margin-bottom:12px">${[...MOVE_PERMS, "inv", "prod", "xfer"].map((p) => `<label class="chk" style="margin:0 12px 0 0"><input type="checkbox" value="${p}" ${(u.perms || []).includes(p) ? "checked" : ""}> ${p === "inv" ? "🧾 " + T3("فواتير المشتريات", "Purchase invoices", "Alış faturaları") : p === "prod" ? "🍳 " + T3("الوصفات والإنتاج", "Recipes & production", "Reçete ve üretim") : p === "xfer" ? "🚚 " + T3("الإرساليات", "Dispatches", "Sevkiyatlar") : t({ in: "receive", use: "use", waste: "waste", ret: "ret" }[p])}</label>`).join("")}</div></div>
    <label class="chk"><input type="checkbox" id="u_a" ${u.active !== false ? "checked" : ""}> ${t("active")}</label>
    ${id && (u.ph || u.pinh) ? `<button type="button" class="btn" id="rpin" style="width:100%;margin-bottom:8px">${t("resetPin")}</button><p class="sub" style="font-size:12px;margin:0 0 12px">${t("resetPinS")}</p>` : ""}
    ${id ? `<button type="button" class="btn" id="bio" style="width:100%;margin-bottom:12px">☺ ${t("bioReg")}${((_a = u.creds) == null ? void 0 : _a.length) ? ` (${u.creds.length})` : ""}</button>` : ""}
@@ -3734,7 +4037,7 @@ function userForm(id) {
       if (id && u.role === "admin" && (!$("#u_a").checked || $("#u_r").value !== "admin") && !admins.length) return toast(t("admin"));
       const pin = $("#u_pin").value.trim();
       if (pin && !/^\d{4}$/.test(pin)) return toast(t("pin"));
-      const data = { name: $("#u_n").value.trim(), username: uname, role: $("#u_r").value, perms: [...document.querySelectorAll("#pp input:checked")].map((i) => i.value), active: $("#u_a").checked };
+      const data = { name: $("#u_n").value.trim(), username: uname, role: $("#u_r").value, perms: [...document.querySelectorAll("#pp input:checked")].map((i) => i.value), locs: [...document.querySelectorAll("#ploc input:checked")].map((i) => i.value), active: $("#u_a").checked };
       if (!id) {
         await createUser(__spreadProps(__spreadValues({}, data), { pass: $("#u_p").value, pin }));
       } else {
@@ -3981,7 +4284,7 @@ function exportXlsx(mo) {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bt), "Batches & expiry");
   const mv = list("moves").sort((a, b) => a.ts.localeCompare(b.ts)).map((x) => {
     const m = DB.materials[x.mid] || {};
-    return { Date: x.date, Material: m.name, Type: L.en.mt[x.type], Quantity: (["in", "adjp"].includes(x.type) ? 1 : -1) * x.qty, Unit: m.unit, Destination: x.dest, Note: x.note, By: x.uname };
+    return { Date: x.date, Material: m.name, Type: L.en.mt[x.type], Quantity: (["in", "prod", "xin", "adjp"].includes(x.type) ? 1 : -1) * x.qty, Unit: m.unit, Destination: x.dest, Note: x.note, By: x.uname };
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mv), "Movements");
   const m2 = mo || todayStr().slice(0, 7);
