@@ -29,6 +29,13 @@ ${match}
 Reply with ONLY JSON: {"supplier":"...","taxId":"digits or null","no":"...","date":"YYYY-MM-DD or null","currency":"TRY","net":number,"vat":number,"total":number,"lines":[{"name":"...","code":"or null","qty":number,"unit":"...","price":number,"disc":number,"vatRate":number,"net":number,"mid":"id or null","per":number,"conf":"high|medium|low","cat":"category or null"}]}`;
 }
 
+function namesPrompt(items: unknown[]): string {
+  return `These are stock item names of a coffee shop and central kitchen in Istanbul (JSON, with category): ${JSON.stringify(items)}
+For EACH item give its name in Arabic (ar), English (en) and Turkish (tr), short and natural, as staff would say it in that language.
+Keep brand names in Latin letters exactly as written (e.g. Monin, Alpro, Lotus Biscoff), keep sizes and numbers (1 L, 250 g), translate only the generic words (e.g. "Domates Salkım" -> ar "طماطم عنقودية", en "Vine tomatoes", tr "Salkım domates"; "Whole milk" -> ar "حليب كامل الدسم", tr "Tam yağlı süt").
+Reply with ONLY JSON: {"names":[{"id":"...","ar":"...","en":"...","tr":"..."}]}`;
+}
+
 function prompt(mode: string, cats: string[], items: {id:string,name:string,cat?:string}[] = []): string {
   const dateRules = `Expiry date rules: look for labels like SKT, TETT, STT, "Son tüketim tarihi", EXP, BBD, "Best before", "À consommer", "Da consumarsi", "Ten minste houdbaar tot", or an unlabelled dot-matrix/inkjet date printed on the pack. Dates are DAY first (DD.MM.YY, DD/MM/YYYY, DD MM YY). A 2-digit year means 20YY. If only month and year are shown, use the last day of that month. Ignore production dates (ÜT, PROD, MFG, L. date = lot). Today is ${today()}. Output as YYYY-MM-DD.`;
   if (mode === "expiry")
@@ -54,20 +61,20 @@ Deno.serve(async (req) => {
     const { mode = "product", image, images = [], pdf, cats = [], items = [], maps = [], lines } = await req.json();
     const isInv = mode === "invoice" || mode === "lines";
     const imgs: string[] = (Array.isArray(images) && images.length ? images : image ? [image] : []).filter((x: unknown) => typeof x === "string").slice(0, 8);
-    if (mode !== "lines" && !imgs.length && !pdf) return json({ error: "no image" }, 400);
+    if (mode !== "lines" && mode !== "names" && !imgs.length && !pdf) return json({ error: "no image" }, 400);
     if (imgs.reduce((a, x) => a + x.length, 0) + (pdf ? String(pdf).length : 0) > 24_000_000) return json({ error: "image too large" }, 413);
     const itemList = Array.isArray(items) ? items.slice(0, 800) : [];
     const content: unknown[] = [];
     if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
     for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: im } });
-    content.push({ type: "text", text: isInv ? invoicePrompt(itemList, Array.isArray(maps) ? maps.slice(0, 400) : [], mode === "lines" ? lines : undefined, Array.isArray(cats) ? cats.map(String).slice(0, 60) : []) : prompt(mode, cats, itemList) });
+    content.push({ type: "text", text: mode === "names" ? namesPrompt(itemList.map((x: {id:string,name:string,cat?:string}) => ({ id: x.id, name: x.name, cat: x.cat }))) : isInv ? invoicePrompt(itemList, Array.isArray(maps) ? maps.slice(0, 400) : [], mode === "lines" ? lines : undefined, Array.isArray(cats) ? cats.map(String).slice(0, 60) : []) : prompt(mode, cats, itemList) });
 
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: Deno.env.get("CLAUDE_MODEL") || "claude-sonnet-5-5",
-        max_tokens: isInv ? 8000 : 500,
+        max_tokens: isInv || mode === "names" ? 8000 : 500,
         messages: [{ role: "user", content }],
       }),
     });
@@ -78,6 +85,7 @@ Deno.serve(async (req) => {
     if (!m) return json({ error: "no JSON in reply", raw: text }, 502);
     const out = JSON.parse(m[0]);
     for (const k of Object.keys(out)) if (out[k] === "null") out[k] = null;
+    if (mode === "names") { out.names = Array.isArray(out.names) ? out.names : []; return json(out); }
     if (isInv) {
       if (out.date && !/^\d{4}-\d{2}-\d{2}$/.test(out.date)) out.date = null;
       out.lines = Array.isArray(out.lines) ? out.lines : [];
