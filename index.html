@@ -862,7 +862,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "3.4.0";
+const APPV = "3.4.1";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -3274,6 +3274,9 @@ V.recipes = (el) => {
   $("#rc_prod") && ($("#rc_prod").onclick = () => prodForm());
   el.querySelectorAll("[data-rc]").forEach((r) => r.onclick = () => recipeForm(r.dataset.rc));
 };
+const rUnits = (m) => m.unit === "kg" ? ["g", "kg"] : m.unit === "L" ? ["mL", "L"] : [m.unit];
+const rU = (l, m) => l.u && rUnits(m).includes(l.u) ? l.u : rUnits(m)[0];
+const rUF = (l, m) => !m ? 1 : m.unit === "kg" && rU(l, m) === "g" || m.unit === "L" && rU(l, m) === "mL" ? 1e-3 : 1;
 function recipeForm(id) {
   const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 5, vat: 10, target: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
   const ms = list("materials").filter((m) => m.cat !== PCAT).sort(byCat);
@@ -3282,10 +3285,10 @@ function recipeForm(id) {
     modal(`<h2>📋 ${id ? T3("تعديل وصفة", "Edit recipe", "Reçeteyi düzenle") : T3("وصفة جديدة", "New recipe", "Yeni reçete")}</h2><form id="rf" novalidate>
    <label>${T3("اسم المنتج", "Product name", "Ürün adı")} *<input id="r_n" value="${esc(r.name)}" required></label>
    <div class="f2"><label>${T3("العائد: كم قطعة تنتج الوصفة", "Yield: pieces per batch", "Verim: parti başına adet")}<input id="r_y" type="number" step="any" value="${num(r.yield)}"></label><label>${T3("الصلاحية (أيام)", "Shelf life (days)", "Raf ömrü (gün)")}<input id="r_s" type="number" step="any" value="${num(r.shelf)}"></label></div>
-   <h3 style="margin:12px 0 6px">${T3("المكونات (لكامل الوصفة)", "Ingredients (for the whole batch)", "Malzemeler (tüm parti için)")}</h3>
+   <h3 style="margin:12px 0 6px">${T3("المكونات (لكامل الوصفة)", "Ingredients (for the whole batch)", "Malzemeler (tüm parti için)")}</h3><p class="sub" style="margin:-4px 0 8px;font-size:13px">${T3("العائد 1 = اكتب كميات قطعة واحدة. السعر من آخر فاتورة لكل مادة. المواد بالكيلو تُكتب بالغرام، والسوائل بالمل.", "Yield 1 = enter the amounts for one piece. Prices come from each item’s latest invoice. Kg items can be entered in g, liquids in mL.", "Verim 1 = tek porsiyon miktarları. Fiyatlar son faturadan.")}</p>
    ${r.lines.map((l, i) => {
       const m = get("materials", l.mid);
-      return `<div class="row" data-li="${i}" style="flex-wrap:nowrap;margin-bottom:6px"><select class="r_m" style="flex:2"><option value="">${T3("— مادة —", "— item —", "— malzeme —")}</option>${ms.map((x) => `<option value="${x.id}" ${x.id === l.mid ? "selected" : ""}>${esc(x.name)} (${esc(x.unit)})</option>`).join("")}</select><input class="r_q" type="number" step="any" value="${num(l.qty) || ""}" placeholder="${m ? esc(m.unit) : ""}" style="flex:1;min-width:70px"><span class="sub r_c" style="min-width:70px;text-align:end"></span><button type="button" class="btn sm d" data-rm="${i}">✕</button></div>`;
+      return `<div class="row" data-li="${i}" style="flex-wrap:wrap;margin-bottom:8px;gap:6px"><select class="r_m" style="flex:2 1 200px"><option value="">${T3("— مادة —", "— item —", "— malzeme —")}</option>${ms.map((x) => `<option value="${x.id}" ${x.id === l.mid ? "selected" : ""}>${esc(x.name)} (${esc(x.unit)})</option>`).join("")}</select><input class="r_q" type="number" step="any" inputmode="decimal" value="${num(l.qty) ? Math.round(num(l.qty) / rUF(l, m) * 1e4) / 1e4 : ""}" placeholder="${T3("الكمية", "qty", "miktar")}" style="flex:1;min-width:70px">${m ? `<select class="r_u" style="width:auto;min-width:64px">${rUnits(m).map((u) => `<option ${u === rU(l, m) ? "selected" : ""}>${u}</option>`).join("")}</select>` : ""}<span class="sub r_c" dir="ltr" style="min-width:120px;text-align:end;font-size:12px"></span><button type="button" class="btn sm d" data-rm="${i}">✕</button></div>`;
     }).join("")}
    <button type="button" class="btn sm" id="r_add">+ ${T3("مكوّن", "Ingredient", "Malzeme")}</button>
    <div class="f2" style="margin-top:10px"><label>${T3("هدر الوصفة %", "Recipe waste %", "Fire %")}<input id="r_w" type="number" step="any" value="${num(r.waste)}"></label><label>KDV %<input id="r_v" type="number" step="any" value="${num((_a = r.vat) != null ? _a : 10)}"></label></div>
@@ -3302,20 +3305,28 @@ function recipeForm(id) {
         r.target = num(o.querySelector("#r_t").value);
         o.querySelectorAll("[data-li]").forEach((d) => {
           const l = r.lines[+d.dataset.li];
-          l.mid = d.querySelector(".r_m").value;
-          l.qty = num(d.querySelector(".r_q").value);
+          const nm = d.querySelector(".r_m").value, chg = nm !== l.mid;
+          l.mid = nm;
+          const m = get("materials", nm), us = d.querySelector(".r_u");
+          if (us && !chg) l.u = us.value;
+          else if (chg) l.u = null;
+          l.qty = num(d.querySelector(".r_q").value) * rUF(l, m);
         });
       };
       const sum = () => {
         read();
         o.querySelectorAll("[data-li]").forEach((d) => {
           const l = r.lines[+d.dataset.li];
-          const c2 = num(l.qty) * matCost(l.mid);
-          d.querySelector(".r_c").textContent = l.mid ? matCost(l.mid) ? "₺" + fmt(Math.round(c2 * 100) / 100) : T3("بلا سعر", "no cost", "fiyatsız") : "";
+          const c2 = num(l.qty) * matCost(l.mid), m = get("materials", l.mid);
+          d.querySelector(".r_c").innerHTML = l.mid ? matCost(l.mid) ? `₺${fmt(Math.round(matCost(l.mid) * 100) / 100)}/${esc(m.unit)} → <b>₺${fmt(Math.round(c2 * 100) / 100)}</b>` : `<span class="tag t-r">${T3("بلا سعر — أدخل فاتورته", "no cost — enter its invoice", "fiyatsız")}</span>` : "";
         });
         const c = recipeCost(r), mg = recipeMargin(r);
         o.querySelector("#r_sum").innerHTML = `<b>${T3("تكلفة الوصفة", "Batch cost", "Parti maliyeti")}: ₺${fmt(Math.round(c.tot * 100) / 100)}</b> · ${T3("تكلفة القطعة", "Unit cost", "Birim")}: <b>₺${fmt(Math.round(c.unit * 100) / 100)}</b><br>${mg.margin != null ? `${T3("الهامش بسعرك", "Margin at your price", "Fiyatınızla marj")}: <b class="${mg.margin < num(r.target) ? "dn" : ""}">${mg.margin.toFixed(1)}%</b> · ` : ""}${T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
       };
+      o.querySelectorAll(".r_m").forEach((x) => x.addEventListener("change", () => {
+        read();
+        draw();
+      }));
       o.querySelectorAll("input,select").forEach((x) => x.addEventListener("input", sum));
       o.querySelectorAll("select").forEach((x) => x.addEventListener("change", sum));
       sum();
