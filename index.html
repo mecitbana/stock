@@ -862,7 +862,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "3.3.0";
+const APPV = "3.4.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1790,7 +1790,7 @@ function render() {
   if (!list("users").length) return renderSetup(root);
   if (!user) return renderLogin(root);
   resetIdle();
-  const expCount = LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length;
+  const expCount = LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length + noDateB().length;
   const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
   root.innerHTML = `<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t("stockroom")}<br>${esc(S().shop && S().shop !== "Shopresso" ? S().shop : "ESTD 2025")}</span></div>
@@ -2439,7 +2439,8 @@ function invReview(data, files, src) {
      <label>${T3("يدخل المخزن", "Goes into stock", "Stoğa girer")} (<span class="l_squ">${esc((m == null ? void 0 : m.unit) || "")}</span>)<input class="l_sq" type="number" step="any" min="0" inputmode="decimal"></label></div>
      <small class="sub l_cost"></small>
      <label class="row" style="margin:4px 0 8px;color:var(--ink)"><input type="checkbox" class="l_dir" ${l.dir != null ? l.dir ? "checked" : "" : m && m.direct ? "checked" : ""} style="min-height:auto"> 🍳 ${T3("صرف مباشر للمطبخ (يُستهلك اليوم — بلا صلاحية)", "Issue straight to the kitchen (used today — no expiry)", "Doğrudan mutfağa çıkış (bugün kullanılır — SKT yok)")}</label>
-     <div class="f2 l_exp"><label>${t("expDate")}<input class="l_e" type="date" value="${esc(l.exp || "")}"></label><label>${t("lot")}<input class="l_lot" value="${esc(l.lot || "")}"></label></div></div></div>`;
+     <div class="l_exp"><div class="f2"><label>${t("expDate")} <small class="sub">(${T3("اختياري", "optional", "isteğe bağlı")})</small><input class="l_e" type="date" value="${esc(l.exp || "")}"></label><label>${t("lot")}<input class="l_lot" value="${esc(l.lot || "")}"></label></div>
+     <div class="row" style="margin:-4px 0 6px">${aiBtn("ive" + i, t("readExp"))}<small class="sub">${T3("أو اتركه فارغاً وأضفه لاحقاً من «تواريخ الانتهاء»", "or leave it empty and add it later in «Expiry»", "veya boş bırakıp sonra «SKT» sayfasından ekleyin")}</small></div></div></div></div>`;
   };
   const sumNet = lines.reduce((a, l) => a + l.net, 0);
   modal(`<h2><span class="hi">🧾</span>${src === "manual" ? T3("إدخال فاتورة يدوياً", "Enter an invoice manually", "Faturayı elle girin") : T3("راجع الفاتورة واعتمدها", "Review and approve the invoice", "Faturayı kontrol edip onaylayın")}</h2>${src === "manual" ? `<p class="sub" style="margin:-6px 0 10px">${T3("املأ المورد والبنود. المجاميع تُحسب تلقائياً إن تركتها 0.", "Fill in the supplier and lines. Totals are calculated if left at 0.", "Tedarikçi ve satırları doldurun. Toplamlar 0 bırakılırsa hesaplanır.")}</p>` : ""}
@@ -2485,7 +2486,7 @@ function invReview(data, files, src) {
       row.querySelector(".l_cost").textContent = sq > 0 ? `${T3("التكلفة", "Cost", "Maliyet")}: ₺${fmt(Math.round(l.net / sq * 100) / 100)} / ${m.unit}${m.cost && v !== "__new" ? ` · ${T3("السابق", "before", "önceki")} ₺${fmt(num(m.cost))}${num(m.cost) > 0 && l.net / sq > num(m.cost) * 1.03 ? " ▲ " + Math.round((l.net / sq / num(m.cost) - 1) * 100) + "%" : ""}` : ""}` : "";
       const dir = row.querySelector(".l_dir").checked;
       const te = !!m.trackExp && !dir;
-      row.querySelector(".l_exp").style.display = te ? "grid" : "none";
+      row.querySelector(".l_exp").style.display = te ? "block" : "none";
       const e = row.querySelector(".l_e");
       if (te && !e.value && num(m.shelf)) e.value = addDays(todayStr(), num(m.shelf));
     };
@@ -2525,6 +2526,21 @@ function invReview(data, files, src) {
       upd(r);
     });
     o.querySelector("#iv_c").onclick = closeModal;
+    o.querySelectorAll(".brow").forEach((r) => bindAi("ive" + r.dataset.i, "expiry", (d) => {
+      if (d.exp) {
+        const e = r.querySelector(".l_e");
+        e.value = d.exp;
+        flash(e);
+        toast(t("aiCheck"));
+      } else toast(t("aiFail"));
+      if (d.lot) {
+        const l = r.querySelector(".l_lot");
+        if (!l.value) {
+          l.value = d.lot;
+          flash(l);
+        }
+      }
+    }));
     const snap = () => {
       o.querySelectorAll(".brow").forEach((r) => {
         upd(r);
@@ -2580,10 +2596,6 @@ function invReview(data, files, src) {
         if (!(x.per > 0)) {
           x.r.scrollIntoView({ block: "center" });
           return toast(T3("أدخل الكمية لكل وحدة", "Enter the amount per unit", "Birim başına miktarı girin"));
-        }
-        if (m.trackExp && !x.dir && !x.exp) {
-          x.r.scrollIntoView({ block: "center" });
-          return toast(t("expDate") + " — " + t("required"));
         }
       }
       btn.disabled = true;
@@ -2986,7 +2998,6 @@ function invLineSet(v, i, f, val) {
   const m = get("materials", l.mid);
   if (m && m.trackExp && !l.exp && !l.mv && !l.dir) {
     if (m.shelf) l.exp = addDays(v.date || todayStr(), num(m.shelf));
-    else return T3("هذا الصنف يحتاج تاريخ انتهاء — افتح الفاتورة وأدخله", "This item needs an expiry date — open the invoice to enter it", "Bu kalem SKT gerektirir — faturayı açıp girin");
   }
   const err = invSaveLines(v, orig, lines);
   if (err) return err;
@@ -3107,10 +3118,6 @@ function invEdit(id) {
       o.querySelector("#ef").onsubmit = (e) => {
         e.preventDefault();
         o.querySelectorAll(".brow").forEach(read);
-        for (const l of lines) {
-          const m = get("materials", l.mid);
-          if (m && m.trackExp && !l.exp && !l.mv && !l.dir) return toast(t("expDate") + " — " + t("required"));
-        }
         const err = invSaveLines(v, orig, lines, { supplier: o.querySelector("#e_sup").value.trim(), no: o.querySelector("#e_no").value.trim(), date: o.querySelector("#e_date").value, taxId: o.querySelector("#e_tax").value.trim(), net: num(o.querySelector("#e_net").value), vat: num(o.querySelector("#e_vat").value), total: num(o.querySelector("#e_tot").value) });
         if (err) return toast(err);
         logAudit("invoice edited", invLabel(v));
@@ -3532,7 +3539,7 @@ function receiveForm(mid, preset = {}) {
   const rowH = (i) => `<div class="brow" data-row="${i}"><div class="bhd"><b>${t("batchN")} ${i + 1}</b><span class="sp"></span>${i ? `<button type="button" class="btn sm d" data-rm="${i}">${t("rmRow")}</button>` : ""}</div>
     <label>${t("qty")} <span class="u_lbl">(${esc(m.unit)})</span><div class="qty"><button type="button" data-d="-1">−</button><input class="r_q" type="number" step="any" min="0" inputmode="decimal" value="1" required><button type="button" data-d="1">+</button></div></label>
     <div class="row" style="margin:-4px 0 10px">${aiBtn("aic" + i, t("readCount"))}</div>
-    <div class="f2 expbox"><label>${t("expDate")} <span class="req">*</span><input class="r_exp" type="date" value="${i ? "" : defExp}"></label><label>${t("lot")}<input class="r_lot"></label></div>
+    <div class="f2 expbox"><label>${t("expDate")} <small class="sub">(${T3("اختياري — يُضاف لاحقاً", "optional — add later", "isteğe bağlı — sonra eklenir")})</small><input class="r_exp" type="date" value="${i ? "" : defExp}"></label><label>${t("lot")}<input class="r_lot"></label></div>
     <div class="row expbox" style="margin:-4px 0 6px">${aiBtn("aie" + i, t("readExp"))}</div></div>`;
   modal(`<h2><span class="hi">${icon("in")}</span>${isNew ? t("newProduct") : t("receive")}</h2>
    ${isNew ? `<p class="sub" style="margin:-6px 0 12px">${t("newProductS")}</p>
@@ -3728,7 +3735,6 @@ function receiveForm(mid, preset = {}) {
       e.preventDefault();
       const rows = [...o.querySelectorAll(".brow")].map((r) => ({ qty: num(r.querySelector(".r_q").value), exp: tracks() ? r.querySelector(".r_exp").value : "", lot: r.querySelector(".r_lot").value.trim() })).filter((r) => r.qty > 0);
       if (!rows.length) return toast(t("required"));
-      if (tracks() && rows.some((r) => !r.exp)) return toast(t("expDate") + " — " + t("required"));
       let id = mid;
       if (isNew) {
         const name = $("#m_name").value.trim();
@@ -4180,9 +4186,13 @@ function materialForm(id) {
     };
   });
 }
+function noDateB() {
+  return LB().filter((b) => b.qty > 1e-9 && !b.exp && (get("materials", b.mid) || {}).trackExp);
+}
 V.expiry = (el) => {
   const w = num(S().warnDays || 7);
   const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && get("materials", b.mid)).sort(fefo);
+  const nd = noDateB();
   const grp = [["r", bs.filter((b) => dayDiff(b.exp) < 0), t("expired")], ["a", bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
@@ -4191,15 +4201,47 @@ V.expiry = (el) => {
     const m = get("materials", b.mid);
     return `• ${m.name} — ${fmt(b.qty)} ${m.unit} — ${b.exp} (${lbl})`;
   })).join("\n");
-  el.innerHTML = head(t("expiry"), t("warnDays") + ": " + w, `<div class="row noprint"><button class="btn wa" id="wae">${WA} ${t("waExp")}</button><button class="btn" onclick="window.print()">${t("print")}</button></div>`) + `<div class="grid" style="margin-bottom:16px">${grp.map(([c, a, l]) => `<div class="kpi ${c}"><span>${l}</span><b>${a.length}</b></div>`).join("")}</div>` + grp.map(([c, arr, lbl]) => arr.length ? `<div class="card"><h2><span class="tag t-${c}" style="font-size:16px">${lbl}</span></h2><div class="scroll"><table class="stack"><thead><tr><th>${t("material")}</th><th>${t("expDate")}</th><th class="n">${t("qty")}</th><th>${t("lot")}</th><th>${t("status")}</th><th class="noprint"></th></tr></thead><tbody>
+  el.innerHTML = head(t("expiry"), t("warnDays") + ": " + w, `<div class="row noprint"><button class="btn wa" id="wae">${WA} ${t("waExp")}</button><button class="btn" onclick="window.print()">${t("print")}</button></div>`) + (nd.length ? `<div class="card" style="border-color:var(--amb)"><h2><span class="tag t-m" style="font-size:16px">⏳ ${T3("بدون تاريخ انتهاء", "No expiry date yet", "SKT girilmemiş")} (${nd.length})</span></h2><p class="sub" style="margin:-4px 0 8px">${T3("صوّر التاريخ على العبوة أو أدخله يدوياً ثم اضغط حفظ.", "Photograph the date on the pack or type it, then tap Save.", "Ambalajdaki tarihi fotoğraflayın veya yazın, sonra Kaydet.")}</p><div class="scroll"><table class="stack"><thead><tr><th>${t("material")}</th><th>${t("date")}</th><th class="n">${t("qty")}</th><th>${t("expDate")}</th><th>${t("lot")}</th><th></th></tr></thead><tbody>
+   ${nd.map((b) => {
+    const m = get("materials", b.mid);
+    return `<tr data-nd="${b.id}"><td data-l="${t("material")}"><b>${esc(m.name)}</b></td><td data-l="${t("date")}">${esc(b.rec || b.date || "")}</td><td class="n" data-l="${t("qty")}">${fmt(b.qty)} ${esc(m.unit)}</td><td data-l="${t("expDate")}"><input type="date" class="nd_e" style="min-width:140px"></td><td data-l="${t("lot")}"><input class="nd_l" value="${esc(b.lot || "")}" style="min-width:90px"></td><td><div class="row" style="flex-wrap:nowrap">${aiBtn("nde_" + b.id, T3("قراءة", "Read", "Oku"))}<button class="btn sm p nd_s">${t("save")}</button></div></td></tr>`;
+  }).join("")}</tbody></table></div></div>` : "") + `<div class="grid" style="margin-bottom:16px">${grp.map(([c, a, l]) => `<div class="kpi ${c}"><span>${l}</span><b>${a.length}</b></div>`).join("")}</div>` + grp.map(([c, arr, lbl]) => arr.length ? `<div class="card"><h2><span class="tag t-${c}" style="font-size:16px">${lbl}</span></h2><div class="scroll"><table class="stack"><thead><tr><th>${t("material")}</th><th>${t("expDate")}</th><th class="n">${t("qty")}</th><th>${t("lot")}</th><th>${t("status")}</th><th class="noprint"></th></tr></thead><tbody>
    ${arr.map((b) => {
     const m = get("materials", b.mid);
     const d = dayDiff(b.exp);
     const [sc, sl] = expStatus(b);
     return `<tr><td><div class="mat">${thumb(m)}<b>${esc(m.name)}</b></div></td><td>${b.exp}</td><td class="n">${fmt(b.qty)} ${esc(m.unit)}</td><td>${esc(b.lot || "")}</td><td><span class="tag t-${sc}">${d < 0 ? t("daysAgo", { d: -d }) : sl}</span></td>
    <td class="noprint">${can("waste") && d <= w ? `<button class="btn sm d" data-dis="${b.id}">${t("dispose")}</button>` : ""}</td></tr>`;
-  }).join("")}</tbody></table></div></div>` : "").join("") + (bs.length ? "" : `<div class="card">${emptyH()}</div>`);
+  }).join("")}</tbody></table></div></div>` : "").join("") + (bs.length || nd.length ? "" : `<div class="card">${emptyH()}</div>`);
   $("#wae").onclick = () => waOpen(expReport());
+  el.querySelectorAll("[data-nd]").forEach((tr) => {
+    const id = tr.dataset.nd;
+    bindAi("nde_" + id, "expiry", (d) => {
+      if (d.exp) {
+        const e = tr.querySelector(".nd_e");
+        e.value = d.exp;
+        flash(e);
+        toast(t("aiCheck"));
+      } else toast(t("aiFail"));
+      if (d.lot) {
+        const l = tr.querySelector(".nd_l");
+        if (!l.value) l.value = d.lot;
+      }
+    });
+    tr.querySelector(".nd_s").onclick = () => {
+      const b = get("batches", id), e = tr.querySelector(".nd_e").value;
+      if (!b) return;
+      if (!e) return toast(t("expDate") + " — " + t("required"));
+      b.exp = e;
+      const lt = tr.querySelector(".nd_l").value.trim();
+      if (lt) b.lot = lt;
+      put("batches", b);
+      const m = get("materials", b.mid);
+      logAudit("expiry set", (m ? m.name : "") + " · " + e);
+      toast(t("saved"));
+      render();
+    };
+  });
   el.querySelectorAll("[data-dis]").forEach((b) => b.onclick = () => {
     const bt = get("batches", b.dataset.dis);
     const m = get("materials", bt.mid);
