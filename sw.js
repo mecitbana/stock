@@ -1,5 +1,5 @@
 // Offline cache: app shell + CDN libraries. Network first for the page (revalidated, never a stale HTTP copy) so updates arrive.
-const C='stockroom-v2.10.0';
+const C='stockroom-v2.11.0';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
