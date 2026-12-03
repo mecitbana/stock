@@ -862,7 +862,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "3.4.1";
+const APPV = "3.5.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -3248,9 +3248,10 @@ const PCAT = "Kitchen – products";
 const matCost = (mid) => num((get("materials", mid) || {}).cost);
 function recipeCost(r) {
   const mat = (r.lines || []).reduce((a, l) => a + num(l.qty) * matCost(l.mid), 0);
-  const tot = mat * (1 + num(r.waste) / 100);
+  const ww = mat * (1 + num(r.waste) / 100);
+  const tot = ww * (1 + num(r.op) / 100);
   const y = num(r.yield) || 1;
-  return { mat, tot, unit: tot / y };
+  return { mat, ww, tot, unit: tot / y, matU: mat / y, wasteU: (ww - mat) / y, opU: (tot - ww) / y };
 }
 function recipeMargin(r) {
   var _a, _b, _c;
@@ -3278,10 +3279,11 @@ const rUnits = (m) => m.unit === "kg" ? ["g", "kg"] : m.unit === "L" ? ["mL", "L
 const rU = (l, m) => l.u && rUnits(m).includes(l.u) ? l.u : rUnits(m)[0];
 const rUF = (l, m) => !m ? 1 : m.unit === "kg" && rU(l, m) === "g" || m.unit === "L" && rU(l, m) === "mL" ? 1e-3 : 1;
 function recipeForm(id) {
-  const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 5, vat: 10, target: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
+  var _a;
+  const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 10, op: num((_a = S().recOp) != null ? _a : 25), vat: 10, target: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
   const ms = list("materials").filter((m) => m.cat !== PCAT).sort(byCat);
   const draw = () => {
-    var _a;
+    var _a2;
     modal(`<h2>📋 ${id ? T3("تعديل وصفة", "Edit recipe", "Reçeteyi düzenle") : T3("وصفة جديدة", "New recipe", "Yeni reçete")}</h2><form id="rf" novalidate>
    <label>${T3("اسم المنتج", "Product name", "Ürün adı")} *<input id="r_n" value="${esc(r.name)}" required></label>
    <div class="f2"><label>${T3("العائد: كم قطعة تنتج الوصفة", "Yield: pieces per batch", "Verim: parti başına adet")}<input id="r_y" type="number" step="any" value="${num(r.yield)}"></label><label>${T3("الصلاحية (أيام)", "Shelf life (days)", "Raf ömrü (gün)")}<input id="r_s" type="number" step="any" value="${num(r.shelf)}"></label></div>
@@ -3291,7 +3293,8 @@ function recipeForm(id) {
       return `<div class="row" data-li="${i}" style="flex-wrap:wrap;margin-bottom:8px;gap:6px"><select class="r_m" style="flex:2 1 200px"><option value="">${T3("— مادة —", "— item —", "— malzeme —")}</option>${ms.map((x) => `<option value="${x.id}" ${x.id === l.mid ? "selected" : ""}>${esc(x.name)} (${esc(x.unit)})</option>`).join("")}</select><input class="r_q" type="number" step="any" inputmode="decimal" value="${num(l.qty) ? Math.round(num(l.qty) / rUF(l, m) * 1e4) / 1e4 : ""}" placeholder="${T3("الكمية", "qty", "miktar")}" style="flex:1;min-width:70px">${m ? `<select class="r_u" style="width:auto;min-width:64px">${rUnits(m).map((u) => `<option ${u === rU(l, m) ? "selected" : ""}>${u}</option>`).join("")}</select>` : ""}<span class="sub r_c" dir="ltr" style="min-width:120px;text-align:end;font-size:12px"></span><button type="button" class="btn sm d" data-rm="${i}">✕</button></div>`;
     }).join("")}
    <button type="button" class="btn sm" id="r_add">+ ${T3("مكوّن", "Ingredient", "Malzeme")}</button>
-   <div class="f2" style="margin-top:10px"><label>${T3("هدر الوصفة %", "Recipe waste %", "Fire %")}<input id="r_w" type="number" step="any" value="${num(r.waste)}"></label><label>KDV %<input id="r_v" type="number" step="any" value="${num((_a = r.vat) != null ? _a : 10)}"></label></div>
+   <div class="f2" style="margin-top:10px"><label>${T3("هدر الوصفة %", "Recipe waste %", "Fire %")}<input id="r_w" type="number" step="any" value="${num(r.waste)}"></label><label>${T3("تكاليف تشغيل % (عمالة، غاز، كهرباء…)", "Operating costs % (labour, gas, power…)", "İşletme gideri %")}<input id="r_o" type="number" step="any" value="${num(r.op)}"></label></div>
+   <label>KDV %<input id="r_v" type="number" step="any" value="${num((_a2 = r.vat) != null ? _a2 : 10)}"></label>
    <div class="f2"><label>${T3("سعر البيع (مع KDV)", "Selling price (incl. VAT)", "Satış fiyatı (KDV dahil)")}<input id="r_p" type="number" step="any" value="${num(r.price) || ""}"></label><label>${T3("الهامش المستهدف %", "Target margin %", "Hedef marj %")}<input id="r_t" type="number" step="any" value="${num(r.target || 60)}"></label></div>
    <div class="card" id="r_sum" style="margin:10px 0"></div>
    <div class="row"><button class="btn p" type="submit">${t("save")}</button><span class="sp"></span>${id && isAdmin() ? `<button type="button" class="btn d" id="r_del">${t("del")}</button>` : ""}<button type="button" class="btn" id="r_x">${t("cancel")}</button></div></form>`, (o) => {
@@ -3300,6 +3303,7 @@ function recipeForm(id) {
         r.yield = num(o.querySelector("#r_y").value);
         r.shelf = num(o.querySelector("#r_s").value);
         r.waste = num(o.querySelector("#r_w").value);
+        r.op = num(o.querySelector("#r_o").value);
         r.vat = num(o.querySelector("#r_v").value);
         r.price = num(o.querySelector("#r_p").value);
         r.target = num(o.querySelector("#r_t").value);
@@ -3314,14 +3318,15 @@ function recipeForm(id) {
         });
       };
       const sum = () => {
+        var _a3;
         read();
         o.querySelectorAll("[data-li]").forEach((d) => {
           const l = r.lines[+d.dataset.li];
           const c2 = num(l.qty) * matCost(l.mid), m = get("materials", l.mid);
           d.querySelector(".r_c").innerHTML = l.mid ? matCost(l.mid) ? `₺${fmt(Math.round(matCost(l.mid) * 100) / 100)}/${esc(m.unit)} → <b>₺${fmt(Math.round(c2 * 100) / 100)}</b>` : `<span class="tag t-r">${T3("بلا سعر — أدخل فاتورته", "no cost — enter its invoice", "fiyatsız")}</span>` : "";
         });
-        const c = recipeCost(r), mg = recipeMargin(r);
-        o.querySelector("#r_sum").innerHTML = `<b>${T3("تكلفة الوصفة", "Batch cost", "Parti maliyeti")}: ₺${fmt(Math.round(c.tot * 100) / 100)}</b> · ${T3("تكلفة القطعة", "Unit cost", "Birim")}: <b>₺${fmt(Math.round(c.unit * 100) / 100)}</b><br>${mg.margin != null ? `${T3("الهامش بسعرك", "Margin at your price", "Fiyatınızla marj")}: <b class="${mg.margin < num(r.target) ? "dn" : ""}">${mg.margin.toFixed(1)}%</b> · ` : ""}${T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
+        const c = recipeCost(r), mg = recipeMargin(r), f2 = (x) => "₺" + fmt(Math.round(x * 100) / 100);
+        o.querySelector("#r_sum").innerHTML = `<div class="sub" style="font-size:13px">${T3("للقطعة", "Per piece", "Adet başı")}: ${T3("مواد", "materials", "malzeme")} ${f2(c.matU)} + ${T3("هدر", "waste", "fire")} ${f2(c.wasteU)} + ${T3("تشغيل", "operating", "işletme")} ${f2(c.opU)}</div><b>${T3("التكلفة الكاملة للقطعة", "Full cost per piece", "Adet tam maliyeti")}: ${f2(c.unit)}</b>${num(r.yield) > 1 ? ` · ${T3("للوصفة كاملة", "whole batch", "tüm parti")} ${f2(c.tot)}` : ""}<br>${num(r.price) > 0 && c.unit > 0 ? `${T3("السعر ÷ التكلفة", "Price ÷ cost", "Fiyat ÷ maliyet")}: <b>×${(num(r.price) / (1 + num((_a3 = r.vat) != null ? _a3 : 10) / 100) / c.unit).toFixed(2)}</b> · ` : ""}${mg.margin != null ? `${T3("الهامش بسعرك", "Margin at your price", "Fiyatınızla marj")}: <b class="${mg.margin < num(r.target) ? "dn" : ""}">${mg.margin.toFixed(1)}%</b> · ` : ""}${T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
       };
       o.querySelectorAll(".r_m").forEach((x) => x.addEventListener("change", () => {
         read();
@@ -3358,12 +3363,12 @@ function recipeForm(id) {
         const c = recipeCost(r);
         let p = r.pid && get("materials", r.pid);
         if (!p) {
-          p = put("materials", { name: r.name, barcode: "", cat: PCAT, storage: "fridge", unit: "pcs", crit: 0, target: 0, trackExp: true, shelf: r.shelf, cost: Math.round(c.unit * 100) / 100, img: "" });
+          p = put("materials", { name: r.name, barcode: "", cat: PCAT, storage: "fridge", unit: "pcs", crit: 0, target: 0, trackExp: true, shelf: r.shelf, cost: Math.round((c.unit - c.opU) * 100) / 100, img: "" });
           r.pid = p.id;
         } else {
           p.name = r.name;
           p.shelf = r.shelf;
-          p.cost = Math.round(c.unit * 100) / 100;
+          p.cost = Math.round((c.unit - c.opU) * 100) / 100;
           put("materials", p);
         }
         put("recipes", r);
@@ -3423,7 +3428,7 @@ function prodForm(rid) {
           ids.push(applyMove.last);
         }
         const qty = num(r.yield) * n;
-        const err = applyMove({ type: "prod", mid: r.pid, qty, exp: addDays(todayStr(), num(r.shelf)), lot: "P" + todayStr().replace(/-/g, "").slice(2), note: `${r.name} × ${fmt(n)}`, price: Math.round(c.unit * 100) / 100, extra: { prod: pid } });
+        const err = applyMove({ type: "prod", mid: r.pid, qty, exp: addDays(todayStr(), num(r.shelf)), lot: "P" + todayStr().replace(/-/g, "").slice(2), note: `${r.name} × ${fmt(n)}`, price: Math.round((c.unit - c.opU) * 100) / 100, extra: { prod: pid } });
         if (err) return toast(err);
         const p = get("materials", r.pid);
         if (p) {
