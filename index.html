@@ -874,7 +874,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "3.7.1";
+const APPV = "3.8.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -3312,24 +3312,27 @@ function recipeCost(r) {
   const y = num(r.yield) || 1;
   return { mat, ww, tot, unit: tot / y, matU: mat / y, wasteU: (ww - mat) / y, opU: (tot - ww) / y };
 }
+const recPM = (r) => r.pm || (r.mk != null ? "mk" : r.target != null && r.id ? "mg" : "mk");
 function recipeMargin(r) {
   var _a, _b, _c;
-  const c = recipeCost(r).unit;
-  const net = num(r.price) / (1 + num((_a = r.vat) != null ? _a : 10) / 100);
-  return net > 0 ? { net, margin: (net - c) / net * 100, suggested: c / (1 - num(r.target || 60) / 100) * (1 + num((_b = r.vat) != null ? _b : 10) / 100) } : { net: 0, margin: null, suggested: c / (1 - num(r.target || 60) / 100) * (1 + num((_c = r.vat) != null ? _c : 10) / 100) };
+  const c = recipeCost(r).unit, vf = 1 + num((_a = r.vat) != null ? _a : 10) / 100, net = num(r.price) / vf, pm = recPM(r);
+  const suggested = pm === "mk" ? c * (1 + num((_b = r.mk) != null ? _b : 60) / 100) * vf : c / (1 - Math.min(num(r.target || 60), 99) / 100) * vf;
+  const margin = net > 0 ? (net - c) / net * 100 : null, markup = net > 0 && c > 0 ? (net - c) / c * 100 : null;
+  const low = pm === "mk" ? markup != null && markup < num((_c = r.mk) != null ? _c : 60) : margin != null && margin < num(r.target || 60);
+  return { net, margin, markup, suggested, pm, low };
 }
 const pendingX = () => list("xfers").filter((x) => x.status === "sent" && x.to === curLoc);
 V.recipes = (el) => {
   if (!(can("prod") || isAdmin())) return V.home(el);
   const rs = list("recipes").sort((a, b) => a.name.localeCompare(b.name));
-  el.innerHTML = head("📋 " + T3("الوصفات والتسعير", "Recipes & pricing", "Reçeteler ve fiyat"), T3("تكلفة كل منتج تُحسب من آخر أسعار الفواتير + نسبة الهدر. ضع سعر البيع والهامش المستهدف لترى الربح.", "Each product’s cost comes from the latest invoice prices + waste %. Set the selling price and target margin to see the profit.", "Her ürünün maliyeti son fatura fiyatları + fire % ile hesaplanır.")) + `<div class="card"><div class="row"><button class="btn p" id="rc_new">+ ${T3("وصفة جديدة", "New recipe", "Yeni reçete")}</button>${can("prod") ? `<button class="btn" id="rc_prod">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}</div></div>
-  <div class="card"><div class="scroll"><table><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("العائد", "Yield", "Verim")}</th><th class="n">${T3("تكلفة القطعة", "Unit cost", "Birim maliyet")}</th><th class="n">${T3("سعر البيع", "Price", "Fiyat")}</th><th class="n">${T3("الهامش", "Margin", "Marj")}</th><th class="n">${T3("السعر المقترح", "Suggested", "Önerilen")}</th><th class="n">${T3("في الثلاجة", "In stock", "Stokta")}</th></tr></thead><tbody>
+  el.innerHTML = head("📋 " + T3("الوصفات والتسعير", "Recipes & pricing", "Reçeteler ve fiyat"), T3("تكلفة كل منتج = المواد بآخر أسعار الفواتير + الهدر + التشغيل. ضع سعر البيع ونسبة الربح لترى السعر المقترح.", "Each product’s cost comes from the latest invoice prices + waste %. Set the selling price and target margin to see the profit.", "Her ürünün maliyeti son fatura fiyatları + fire % ile hesaplanır.")) + `<div class="card"><div class="row"><button class="btn p" id="rc_new">+ ${T3("وصفة جديدة", "New recipe", "Yeni reçete")}</button>${can("prod") ? `<button class="btn" id="rc_prod">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}</div></div>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("العائد", "Yield", "Verim")}</th><th class="n">${T3("تكلفة القطعة", "Unit cost", "Birim maliyet")}</th><th class="n">${T3("سعر البيع", "Price", "Fiyat")}</th><th class="n">${T3("الربح على التكلفة", "Profit on cost", "Maliyete kâr")}</th><th class="n">${T3("الهامش", "Margin", "Marj")}</th><th class="n">${T3("السعر المقترح", "Suggested", "Önerilen")}</th><th class="n">${T3("في الثلاجة", "In stock", "Stokta")}</th></tr></thead><tbody>
   ${rs.map((r) => {
     const c = recipeCost(r), mg = recipeMargin(r);
-    const low = mg.margin != null && mg.margin < num(r.target || 60);
-    return `<tr data-rc="${r.id}" style="cursor:pointer"><td><b>${esc(r.name)}</b>${(r.lines || []).some((l) => !lineUP(l)) ? ` <span class="tag t-r">${T3("مادة بلا سعر", "item without cost", "fiyatsız kalem")}</span>` : ""}</td><td class="n">${fmt(num(r.yield))}</td><td class="n">₺${fmt(Math.round(c.unit * 100) / 100)}</td><td class="n">${r.price ? "₺" + fmt(num(r.price)) : "·"}</td><td class="n">${mg.margin == null ? "·" : `<span class="tag ${low ? "t-r" : "t-g"}">${mg.margin.toFixed(0)}%</span>`}</td><td class="n">₺${fmt(Math.ceil(mg.suggested))}</td><td class="n">${r.pid ? fmt(onHand(r.pid)) : "·"}</td></tr>`;
-  }).join("") || `<tr><td colspan="7" class="sub">${t("empty")}</td></tr>`}
-  </tbody></table></div><p class="sub" style="margin-top:8px">${T3("الهامش = (السعر بدون KDV − التكلفة) ÷ السعر بدون KDV. السعر المقترح يحقق الهامش المستهدف ويشمل KDV.", "Margin = (price before VAT − cost) ÷ price before VAT. The suggested price meets the target margin and includes VAT.", "Marj = (KDV hariç fiyat − maliyet) ÷ KDV hariç fiyat.")}</p></div>`;
+    const low = mg.low;
+    return `<tr data-rc="${r.id}" style="cursor:pointer"><td><b>${esc(r.name)}</b>${(r.lines || []).some((l) => !lineUP(l)) ? ` <span class="tag t-r">${T3("مادة بلا سعر", "item without cost", "fiyatsız kalem")}</span>` : ""}</td><td class="n">${fmt(num(r.yield))}</td><td class="n">₺${fmt(Math.round(c.unit * 100) / 100)}</td><td class="n">${r.price ? "₺" + fmt(num(r.price)) : "·"}</td><td class="n">${mg.markup == null ? "·" : mg.pm === "mk" ? `<span class="tag ${low ? "t-r" : "t-g"}">${mg.markup.toFixed(0)}%</span>` : mg.markup.toFixed(0) + "%"}</td><td class="n">${mg.margin == null ? "·" : mg.pm === "mg" ? `<span class="tag ${low ? "t-r" : "t-g"}">${mg.margin.toFixed(0)}%</span>` : mg.margin.toFixed(0) + "%"}</td><td class="n">₺${fmt(Math.ceil(mg.suggested))}</td><td class="n">${r.pid ? fmt(onHand(r.pid)) : "·"}</td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="sub">${t("empty")}</td></tr>`}
+  </tbody></table></div><p class="sub" style="margin-top:8px">${T3("الربح على التكلفة = الربح ÷ التكلفة الكاملة (مواد + هدر + تشغيل). الهامش = الربح ÷ السعر بدون KDV. الأحمر = أقل من هدف الوصفة. السعر المقترح يشمل KDV.", "Profit on cost = profit ÷ full cost (materials + waste + operating). Margin = profit ÷ price before VAT. Red = below the recipe’s target. Suggested price includes VAT.", "Maliyete kâr = kâr ÷ tam maliyet. Marj = kâr ÷ KDV hariç fiyat.")}</p></div>`;
   $("#rc_new").onclick = () => recipeForm();
   $("#rc_prod") && ($("#rc_prod").onclick = () => prodForm());
   el.querySelectorAll("[data-rc]").forEach((r) => r.onclick = () => recipeForm(r.dataset.rc));
@@ -3339,10 +3342,10 @@ const rU = (l, m2) => l.u && rUnits(m2).includes(l.u) ? l.u : rUnits(m2)[0];
 const rUF = (l, m2) => !m2 ? 1 : m2.unit === "kg" && rU(l, m2) === "g" || m2.unit === "L" && rU(l, m2) === "mL" ? 1e-3 : 1;
 function recipeForm(id) {
   var _a;
-  const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 10, op: num((_a = S().recOp) != null ? _a : 25), vat: 10, target: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
+  const r = id ? __spreadProps(__spreadValues({}, get("recipes", id)), { lines: (get("recipes", id).lines || []).map((l) => __spreadValues({}, l)) }) : { name: "", yield: 1, shelf: 2, waste: 10, op: num((_a = S().recOp) != null ? _a : 25), vat: 10, target: 60, pm: "mk", mk: 60, price: 0, lines: [{ mid: "", qty: 0 }] };
   const ms = list("materials").filter((m2) => m2.cat !== PCAT).sort(byCat);
   const draw = () => {
-    var _a2;
+    var _a2, _b;
     modal(`<h2>📋 ${id ? T3("تعديل وصفة", "Edit recipe", "Reçeteyi düzenle") : T3("وصفة جديدة", "New recipe", "Yeni reçete")}</h2><form id="rf" novalidate>
    <label>${T3("اسم المنتج", "Product name", "Ürün adı")} *<input id="r_n" value="${esc(r.name)}" required></label>
    <div class="f2"><label>${T3("العائد: كم قطعة تنتج الوصفة", "Yield: pieces per batch", "Verim: parti başına adet")}<input id="r_y" type="number" step="any" value="${num(r.yield)}"></label><label>${T3("الصلاحية (أيام)", "Shelf life (days)", "Raf ömrü (gün)")}<input id="r_s" type="number" step="any" value="${num(r.shelf)}"></label></div>
@@ -3358,7 +3361,8 @@ function recipeForm(id) {
    <button type="button" class="btn sm" id="r_add">+ ${T3("مكوّن", "Ingredient", "Malzeme")}</button>
    <div class="f2" style="margin-top:10px"><label>${T3("هدر الوصفة %", "Recipe waste %", "Fire %")}<input id="r_w" type="number" step="any" value="${num(r.waste)}"></label><label>${T3("تكاليف تشغيل % (عمالة، غاز، كهرباء…)", "Operating costs % (labour, gas, power…)", "İşletme gideri %")}<input id="r_o" type="number" step="any" value="${num(r.op)}"></label></div>
    <label>KDV %<input id="r_v" type="number" step="any" value="${num((_a2 = r.vat) != null ? _a2 : 10)}"></label>
-   <div class="f2"><label>${T3("سعر البيع (مع KDV)", "Selling price (incl. VAT)", "Satış fiyatı (KDV dahil)")}<input id="r_p" type="number" step="any" value="${num(r.price) || ""}"></label><label>${T3("الهامش المستهدف %", "Target margin %", "Hedef marj %")}<input id="r_t" type="number" step="any" value="${num(r.target || 60)}"></label></div>
+   <div class="f2"><label>${T3("سعر البيع (مع KDV)", "Selling price (incl. VAT)", "Satış fiyatı (KDV dahil)")}<input id="r_p" type="number" step="any" value="${num(r.price) || ""}"></label><label>${T3("طريقة التسعير", "Pricing method", "Fiyatlama yöntemi")}<select id="r_pm"><option value="mk" ${recPM(r) === "mk" ? "selected" : ""}>${T3("نسبة ربح على التكلفة", "Profit % on cost", "Maliyet üzerine kâr %")}</option><option value="mg" ${recPM(r) === "mg" ? "selected" : ""}>${T3("هامش من سعر البيع", "Margin % of price", "Satış fiyatından marj %")}</option></select></label></div>
+   <div class="f2"><label id="r_mkl" style="display:${recPM(r) === "mk" ? "block" : "none"}">${T3("نسبة الربح على التكلفة الكاملة %", "Profit % on full cost", "Tam maliyet üzerine kâr %")}<input id="r_mk" type="number" step="any" value="${num((_b = r.mk) != null ? _b : 60)}"></label><label id="r_tl" style="display:${recPM(r) === "mg" ? "block" : "none"}">${T3("الهامش المستهدف %", "Target margin %", "Hedef marj %")}<input id="r_t" type="number" step="any" value="${num(r.target || 60)}"></label><span></span></div>
    <div class="card" id="r_sum" style="margin:10px 0"></div>
    <div class="row"><button class="btn p" type="submit">${t("save")}</button><span class="sp"></span>${id && isAdmin() ? `<button type="button" class="btn d" id="r_del">${t("del")}</button>` : ""}<button type="button" class="btn" id="r_x">${t("cancel")}</button></div></form>`, (o) => {
       const read = () => {
@@ -3370,6 +3374,10 @@ function recipeForm(id) {
         r.vat = num(o.querySelector("#r_v").value);
         r.price = num(o.querySelector("#r_p").value);
         r.target = num(o.querySelector("#r_t").value);
+        r.mk = num(o.querySelector("#r_mk").value);
+        r.pm = o.querySelector("#r_pm").value;
+        o.querySelector("#r_mkl").style.display = r.pm === "mk" ? "block" : "none";
+        o.querySelector("#r_tl").style.display = r.pm === "mg" ? "block" : "none";
         o.querySelectorAll("[data-li]").forEach((d) => {
           const l = r.lines[+d.dataset.li];
           const fcs = d.querySelector(".r_cat");
@@ -3405,7 +3413,7 @@ function recipeForm(id) {
           var _a4;
           const P = num(r.price), net = P / (1 + num((_a4 = r.vat) != null ? _a4 : 10) / 100), vt = P - net, pr = net - c.unit;
           return `<div style="margin:6px 0;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px">${T3("من سعر البيع", "Out of the price", "Satış fiyatından")} <b>${f2(P)}</b>: ${T3("ضريبة للدولة", "VAT to the state", "devlete KDV")} ${f2(vt)} · ${T3("تكلفة", "cost", "maliyet")} ${f2(c.unit)} · <b class="${pr < 0 ? "dn" : ""}">${pr < 0 ? T3("خسارة", "loss", "zarar") : T3("ربحك", "your profit", "kârınız")} ${f2(Math.abs(pr))}</b></div>`;
-        })() : ""}${num(r.price) > 0 && c.unit > 0 ? `${T3("السعر ÷ التكلفة", "Price ÷ cost", "Fiyat ÷ maliyet")}: <b>×${(num(r.price) / (1 + num((_a3 = r.vat) != null ? _a3 : 10) / 100) / c.unit).toFixed(2)}</b> · ` : ""}${mg.margin != null ? `${T3("الهامش بسعرك", "Margin at your price", "Fiyatınızla marj")}: <b class="${mg.margin < num(r.target) ? "dn" : ""}">${mg.margin.toFixed(1)}%</b> · ` : ""}${T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
+        })() : ""}${num(r.price) > 0 && c.unit > 0 ? `${T3("السعر ÷ التكلفة", "Price ÷ cost", "Fiyat ÷ maliyet")}: <b>×${(num(r.price) / (1 + num((_a3 = r.vat) != null ? _a3 : 10) / 100) / c.unit).toFixed(2)}</b> · ` : ""}${mg.margin != null ? `${T3("ربحك على التكلفة", "Profit on cost", "Maliyet üzerine kâr")}: <b class="${mg.pm === "mk" && mg.low ? "dn" : ""}">${mg.markup.toFixed(0)}%</b> · ${T3("الهامش من سعر البيع", "Margin of price", "Fiyattan marj")}: <b class="${mg.pm === "mg" && mg.low ? "dn" : ""}">${mg.margin.toFixed(1)}%</b><br>` : ""}${mg.pm === "mk" ? `${T3("السعر المقترح", "Suggested price", "Önerilen fiyat")} (${T3("التكلفة", "cost", "maliyet")} ${f2(c.unit)} + ${fmt(num(r.mk))}% ${T3("ربح", "profit", "kâr")} + KDV)` : T3("السعر المقترح للهامش المستهدف", "Price for the target margin", "Hedef marj için fiyat")}: <b>₺${fmt(Math.ceil(mg.suggested))}</b>`;
       };
       o.querySelectorAll(".r_m,.r_xu").forEach((x) => x.addEventListener("change", () => {
         read();
@@ -3455,7 +3463,7 @@ function recipeForm(id) {
         if (!r.name) return toast(t("name") + " — " + t("required"));
         if (!(r.yield > 0)) return toast(T3("العائد مطلوب", "Yield is required", "Verim gerekli"));
         r.lines = r.lines.filter((l) => l.mid && num(l.qty) > 0 && (!isX(l) || l.name)).map((_a3) => {
-          var _b = _a3, { fc } = _b, l = __objRest(_b, ["fc"]);
+          var _b2 = _a3, { fc } = _b2, l = __objRest(_b2, ["fc"]);
           return l;
         });
         if (!r.lines.length) return toast(T3("أضف مكوّناً واحداً على الأقل", "Add at least one ingredient", "En az bir malzeme ekleyin"));
