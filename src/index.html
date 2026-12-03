@@ -335,7 +335,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='2.12.0';
+const APPV='2.13.0';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -530,7 +530,7 @@ function undoMove(id){
     put('batches',b)}
   const m=DB.materials[x.mid];del('moves',id);logAudit('movement undone',(m?.name||'')+' '+x.type+' '+x.qty);toast(t('undoDone'));render();
 }
-const DEF_CATS=['Coffee & tea','Matcha & powders','Milk & dairy','Syrups & sauces','Bakery & desserts','Fresh food','Frozen food','Beverages','Packaging & disposables','Cleaning & hygiene','Other'];
+const DEF_CATS=['Coffee & tea','Matcha & powders','Milk & dairy','Syrups & sauces','Bakery & desserts','Fresh food','Frozen food','Beverages','Packaging & disposables','Cleaning & hygiene','Other','Kitchen – raw materials'];
 const UNITS=['kg','g','L','mL','pcs','pack','box','bottle'];
 const MOVE_PERMS=['in','use','waste','ret'];
 
@@ -834,6 +834,7 @@ function alertsHtml(){
 function bindGo(el){el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;vstate=b.dataset.low?{stock:'low'}:{};render()})}
 
 V.home=el=>{
+  try{ensureKitchenCat()}catch{}
   const acts=[['in','receive','receiveS'],['use','use','useS'],['waste','waste','wasteS'],['ret','ret','retS']].filter(a=>can(a[0]));
   const ms=list('materials');const mon=todayStr().slice(0,7);
   const dt=new Date().toLocaleDateString(lang==='ar'?'ar-u-nu-latn':lang,{weekday:'long',day:'numeric',month:'long'});
@@ -934,7 +935,10 @@ function parseUBL(txt){const d=new DOMParser().parseFromString(txt,'application/
   const mt=kid(R,'LegalMonetaryTotal');
   return{supplier:sup,taxId:taxId||null,no:tx(kid(R,'ID')),date:tx(kid(R,'IssueDate'))||null,currency:tx(kid(R,'DocumentCurrencyCode'))||'TRY',net:nm(kid(mt,'TaxExclusiveAmount')),vat:nm(path(R,'TaxTotal','TaxAmount')),total:nm(kid(mt,'PayableAmount'))||nm(kid(mt,'TaxInclusiveAmount')),lines}}
 function applyMaps(data){const sup=data.supplier||'';(data.lines||[]).forEach(l=>{const mp=get('maps',mapKey(sup,l.name));if(mp&&(mp.mid==='__skip'||get('materials',mp.mid))){l.mid=mp.mid;l.per=num(mp.per)||1;l.conf='high';l.known=1}});return data}
-function invStart(){
+const KCAT='Kitchen – raw materials';
+function ensureKitchenCat(){const st=DB.settings.main;if(!st||!isAdmin())return;const cs=st.cats||DEF_CATS;if(!cs.includes(KCAT)){st.cats=[...cs,KCAT];put('settings',st)}}
+const kitchenDest=()=>{const ds=(S().dests||'').split(',').map(x=>x.trim()).filter(Boolean);return ds.find(d=>/kitchen|mutfak|مطبخ/i.test(d))||'Kitchen'};
+function invStart(){ensureKitchenCat();
   let files=[];
   modal(`<h2><span class="hi">🧾</span>${T3('فاتورة مشتريات','Purchase invoice','Alış faturası')}</h2>
    <p class="sub" style="margin:-6px 0 12px">${T3('صوّر كل صفحات الفاتورة، أو ارفع ملف PDF أو e-Fatura (XML). يقرأ Claude كل البنود ويطابقها مع المخزن، ثم تراجعها وتعتمدها.','Photograph every page, or upload a PDF or e-Fatura (XML). Claude reads every line and matches it to your stock; you review and approve.','Faturanın tüm sayfalarını çekin veya PDF / e-Fatura (XML) yükleyin. Claude her satırı okuyup stokla eşleştirir; siz kontrol edip onaylarsınız.')}</p>
@@ -967,6 +971,7 @@ function invReview(data,files,src){
     <div class="l_stock" style="display:${l.mid&&l.mid!=='__skip'?'block':'none'}"><div class="f2"><label><span class="l_perl">${T3('كم','How many','Kaç')} ${esc(m?.unit||'')} ${T3('في كل','in each','her')} ${esc(l.unit||T3('وحدة','unit','birim'))}</span><input class="l_per" type="number" step="any" min="0" inputmode="decimal" value="${l.per}"></label>
      <label>${T3('يدخل المخزن','Goes into stock','Stoğa girer')}<input class="l_sq" readonly></label></div>
      <small class="sub l_cost"></small>
+     <label class="row" style="margin:4px 0 8px;color:var(--ink)"><input type="checkbox" class="l_dir" ${(m&&m.direct)||(!m&&l.mid==='__new'&&false)?'checked':''} style="min-height:auto"> 🍳 ${T3('صرف مباشر للمطبخ (يُستهلك اليوم — بلا صلاحية)','Issue straight to the kitchen (used today — no expiry)','Doğrudan mutfağa çıkış (bugün kullanılır — SKT yok)')}</label>
      <div class="f2 l_exp"><label>${t('expDate')}<input class="l_e" type="date"></label><label>${t('lot')}<input class="l_lot"></label></div></div></div>`};
   const sumNet=lines.reduce((a,l)=>a+l.net,0);
   modal(`<h2><span class="hi">🧾</span>${T3('راجع الفاتورة واعتمدها','Review and approve the invoice','Faturayı kontrol edip onaylayın')}</h2>
@@ -977,6 +982,7 @@ function invReview(data,files,src){
    <label>${T3('الإجمالي المستحق','Grand total','Genel toplam')}<input id="h_tot" type="number" step="any" value="${num(data.total)}"></label>
    ${Math.abs(sumNet-num(data.net))>1&&num(data.net)?`<p class="sub" style="color:var(--amb)">⚠️ ${T3('مجموع البنود','Sum of lines','Satır toplamı')} ₺${fmt(Math.round(sumNet*100)/100)} ≠ ₺${fmt(num(data.net))} — ${T3('تأكد أن كل البنود قُرئت','check that every line was read','tüm satırların okunduğunu kontrol edin')}</p>`:''}
    <h3 style="margin:14px 0 6px">${T3('البنود','Lines','Satırlar')} (${lines.length})</h3>
+   ${lines.length>1?`<div class="row" style="margin:0 0 8px"><button type="button" class="btn sm" id="iv_alldir">🍳 ${T3('كل البنود: صرف مباشر للمطبخ','All lines: straight to the kitchen','Tüm satırlar: doğrudan mutfağa')}</button></div>`:''}
    <form id="ivf" novalidate>${lines.map(rowH).join('')||`<p class="sub">${t('empty')}</p>`}
    <div class="row" style="margin-top:12px"><button class="btn p" type="submit">${T3('اعتماد وإدخال المخزن','Approve & add to stock','Onayla ve stoğa ekle')}</button><span class="sp"></span><button class="btn" type="button" id="iv_c">${t('cancel')}</button></div></form>`,o=>{
     const upd=row=>{const i=+row.dataset.i,l=lines[i];const v=row.querySelector('.l_mid').value;
@@ -985,16 +991,17 @@ function invReview(data,files,src){
       row.querySelector('.l_perl').textContent=`${T3('كم','How many','Kaç')} ${m.unit} ${T3('في كل','in each','her')} ${l.unit||T3('وحدة','unit','birim')}`;
       const per=num(row.querySelector('.l_per').value);const sq=l.qty*per;row.querySelector('.l_sq').value=`${fmt(sq)} ${m.unit}`;
       row.querySelector('.l_cost').textContent=sq>0?`${T3('التكلفة','Cost','Maliyet')}: ₺${fmt(Math.round(l.net/sq*100)/100)} / ${m.unit}${m.cost&&v!=='__new'?` · ${T3('السابق','before','önceki')} ₺${fmt(num(m.cost))}${num(m.cost)>0&&l.net/sq>num(m.cost)*1.03?' ▲ '+Math.round((l.net/sq/num(m.cost)-1)*100)+'%':''}`:''}`:'';
-      const te=!!m.trackExp;row.querySelector('.l_exp').style.display=te?'grid':'none';const e=row.querySelector('.l_e');if(te&&!e.value&&num(m.shelf))e.value=addDays(todayStr(),num(m.shelf))};
+      const dir=row.querySelector('.l_dir').checked;const te=!!m.trackExp&&!dir;row.querySelector('.l_exp').style.display=te?'grid':'none';const e=row.querySelector('.l_e');if(te&&!e.value&&num(m.shelf))e.value=addDays(todayStr(),num(m.shelf))};
     o.querySelectorAll('.brow').forEach(r=>{r.querySelectorAll('select,input').forEach(x=>x.addEventListener('change',()=>upd(r)));r.querySelector('.l_per').addEventListener('input',()=>upd(r));upd(r)});
     o.querySelector('#iv_c').onclick=closeModal;
+    const ad=o.querySelector('#iv_alldir');ad&&(ad.onclick=()=>o.querySelectorAll('.brow').forEach(r=>{r.querySelector('.l_dir').checked=true;upd(r)}));
     o.querySelector('#ivf').onsubmit=async e=>{e.preventDefault();const btn=o.querySelector('#ivf button.p');
       const sup=o.querySelector('#h_sup').value.trim(),no=o.querySelector('#h_no').value.trim();if(!sup)return toast(t('supplier')+' — '+t('required'));
-      const rows=[...o.querySelectorAll('.brow')].map(r=>{const i=+r.dataset.i;return{l:lines[i],v:r.querySelector('.l_mid').value,per:num(r.querySelector('.l_per').value),exp:r.querySelector('.l_e').value,lot:r.querySelector('.l_lot').value.trim(),r}});
+      const rows=[...o.querySelectorAll('.brow')].map(r=>{const i=+r.dataset.i;return{l:lines[i],v:r.querySelector('.l_mid').value,per:num(r.querySelector('.l_per').value),exp:r.querySelector('.l_e').value,lot:r.querySelector('.l_lot').value.trim(),dir:r.querySelector('.l_dir').checked,r}});
       const miss=rows.find(x=>!x.v);if(miss){miss.r.scrollIntoView({block:'center'});return toast(T3('اختر صنف المخزن لكل بند','Choose a stock item for every line','Her satır için stok kalemi seçin'))}
       for(const x of rows){if(x.v==='__skip')continue;const m=x.v==='__new'?{trackExp:x.r.querySelector('.n_te').checked}:get('materials',x.v);
         if(!(x.per>0)){x.r.scrollIntoView({block:'center'});return toast(T3('أدخل الكمية لكل وحدة','Enter the amount per unit','Birim başına miktarı girin'))}
-        if(m.trackExp&&!x.exp){x.r.scrollIntoView({block:'center'});return toast(t('expDate')+' — '+t('required'))}}
+        if(m.trackExp&&!x.dir&&!x.exp){x.r.scrollIntoView({block:'center'});return toast(t('expDate')+' — '+t('required'))}}
       btn.disabled=true;
       const id=uid();let paths=[];
       try{if(files.length){toast(t('invUp'));if(!cloud)throw new Error(t('invNeedCloud'));
@@ -1010,7 +1017,8 @@ function invReview(data,files,src){
         put('maps',{id:mapKey(sup,l.name),sup,name:l.name,mid,per:x.per});
         if(mid==='__skip'||!(sq>0))continue;
         const err=applyMove({type:'in',mid,qty:sq,exp:x.exp,lot:x.lot,note:`${t('inv')} ${no}`.trim(),inv:id,price:cost});if(err){btn.disabled=false;return toast(err)}v.lines[v.lines.length-1].mv=applyMove.last;
-        const mm=get('materials',mid);if(mm&&cost>0&&num(mm.cost)!==cost){mm.cost=cost;put('materials',mm)}}
+        if(x.dir){const e2=applyMove({type:'use',mid,qty:sq,dest:kitchenDest(),note:`${t('inv')} ${no} — ${T3('صرف مباشر للمطبخ','straight to kitchen','doğrudan mutfağa')}`.trim()});if(!e2){v.lines[v.lines.length-1].dir=1;v.lines[v.lines.length-1].use=applyMove.last}}
+        const mm=get('materials',mid);if(mm){let ch=false;if(cost>0&&num(mm.cost)!==cost){mm.cost=cost;ch=true}if(!!mm.direct!==!!x.dir){mm.direct=x.dir?1:0;ch=true}ch&&put('materials',mm)}}
       put('invoices',v);logAudit('invoice added',invLabel(v)+` · ${v.lines.length} ${T3('بنود','lines','satır')} · ₺${fmt(v.total||v.net)}`);lastInv=id;
       closeModal();toast(t('saved'));render()}});
 }
@@ -1053,6 +1061,7 @@ function invEdit(id){const v=get('invoices',id);if(!v)return;
     <div class="f2"><label>KDV %<input class="e_v" type="number" step="any" value="${num(l.vatRate)}"></label><label>${T3('المبلغ قبل الضريبة','Amount before VAT','KDV hariç tutar')}<input class="e_n" type="number" step="any" value="${Math.round(num(l.net)*100)/100}"></label></div>
     <label>${T3('صنف المخزن','Stock item','Stok kalemi')}<select class="e_mid">${opt(l.mid||'__skip')}</select></label>
     <div class="e_st"><div class="f2"><label class="e_perl">${T3('كم وحدة مخزن في كل وحدة فاتورة','Stock units per invoice unit','Fatura birimi başına stok birimi')}<input class="e_per" type="number" step="any" value="${num(l.per)||1}"></label><label>${T3('في المخزن','In stock','Stokta')}<input class="e_sq" readonly></label></div>
+     <label class="row" style="margin:4px 0 8px;color:var(--ink)"><input type="checkbox" class="e_dir" ${l.dir?'checked':''} style="min-height:auto"> 🍳 ${T3('صرف مباشر للمطبخ','Straight to the kitchen','Doğrudan mutfağa')}</label>
      <div class="f2"><label>${t('expDate')}<input class="e_exp" type="date" value="${esc(l.exp||'')}"></label><label>${t('lot')}<input class="e_lot" value="${esc(l.lot||'')}"></label></div><small class="sub e_cost"></small></div></div>`;
   const draw=()=>{modal(`<h2><span class="hi">🧾</span>${T3('تعديل الفاتورة','Edit invoice','Faturayı düzenle')}</h2>
    <div class="f2"><label>${t('supplier')}<input id="e_sup" value="${esc(v.supplier||'')}"></label><label>${t('invNo')}<input id="e_no" value="${esc(v.no||'')}"></label></div>
@@ -1063,7 +1072,7 @@ function invEdit(id){const v=get('invoices',id);if(!v)return;
    <h3 style="margin:14px 0 6px">${T3('البنود','Lines','Satırlar')}</h3><form id="ef" novalidate>${lines.map(rowH).join('')}
    <button type="button" class="btn" id="e_add">+ ${T3('بند','Line','Satır')}</button>
    <div class="row" style="margin-top:14px"><button class="btn p" type="submit">${t('save')}</button><span class="sp"></span>${isAdmin()?`<button type="button" class="btn d" id="e_rm">${T3('حذف الفاتورة','Delete invoice','Faturayı sil')}</button>`:''}<button type="button" class="btn" id="e_c">${t('cancel')}</button></div></form>`,o=>{
-    const read=r=>{const i=+r.dataset.i,l=lines[i];l.name=r.querySelector('.e_name').value.trim();l.qty=num(r.querySelector('.e_q').value);l.unit=r.querySelector('.e_u').value.trim();l.price=num(r.querySelector('.e_p').value);l.disc=num(r.querySelector('.e_d').value);l.vatRate=num(r.querySelector('.e_v').value);l.net=num(r.querySelector('.e_n').value);l.mid=r.querySelector('.e_mid').value;l.per=num(r.querySelector('.e_per').value)||1;l.exp=r.querySelector('.e_exp').value;l.lot=r.querySelector('.e_lot').value.trim();return l};
+    const read=r=>{const i=+r.dataset.i,l=lines[i];l.name=r.querySelector('.e_name').value.trim();l.qty=num(r.querySelector('.e_q').value);l.unit=r.querySelector('.e_u').value.trim();l.price=num(r.querySelector('.e_p').value);l.disc=num(r.querySelector('.e_d').value);l.vatRate=num(r.querySelector('.e_v').value);l.net=num(r.querySelector('.e_n').value);l.mid=r.querySelector('.e_mid').value;l.per=num(r.querySelector('.e_per').value)||1;l.exp=r.querySelector('.e_exp').value;l.lot=r.querySelector('.e_lot').value.trim();l.dir=r.querySelector('.e_dir').checked?1:0;return l};
     const upd=(r,src)=>{const l=read(r);if(src&&/e_q|e_p|e_d/.test(src.className)){l.net=Math.round(l.qty*l.price*(1-l.disc/100)*100)/100;r.querySelector('.e_n').value=l.net}
       const m=get('materials',l.mid);r.querySelector('.e_st').style.display=m?'block':'none';if(!m)return;const sq=l.qty*l.per;
       r.querySelector('.e_sq').value=`${fmt(sq)} ${m.unit}`;r.querySelector('.e_cost').textContent=sq>0?`${T3('التكلفة','Cost','Maliyet')}: ₺${fmt(Math.round(l.net/sq*100)/100)} / ${m.unit}`:''};
@@ -1075,10 +1084,10 @@ function invEdit(id){const v=get('invoices',id);if(!v)return;
     const rm=o.querySelector('#e_rm');rm&&(rm.onclick=()=>{if(!confirm(T3('حذف الفاتورة وإرجاع كمياتها من المخزن؟','Delete the invoice and take its quantities out of stock?','Fatura silinsin ve miktarları stoktan düşülsün mü?')))return;
       const err=invApply(v,orig,[]);if(err)return toast(err);del('invoices',v.id);logAudit('invoice deleted',invLabel(v));closeModal();toast(t('deleted'));render()});
     o.querySelector('#ef').onsubmit=e=>{e.preventDefault();o.querySelectorAll('.brow').forEach(read);
-      for(const l of lines){const m=get('materials',l.mid);if(m&&m.trackExp&&!l.exp&&!l.mv)return toast(t('expDate')+' — '+t('required'))}
+      for(const l of lines){const m=get('materials',l.mid);if(m&&m.trackExp&&!l.exp&&!l.mv&&!l.dir)return toast(t('expDate')+' — '+t('required'))}
       const err=invApply(v,orig,lines);if(err)return toast(err);
       Object.assign(v,{supplier:o.querySelector('#e_sup').value.trim(),no:o.querySelector('#e_no').value.trim(),date:o.querySelector('#e_date').value,taxId:o.querySelector('#e_tax').value.trim(),net:num(o.querySelector('#e_net').value),vat:num(o.querySelector('#e_vat').value),total:num(o.querySelector('#e_tot').value)});
-      v.lines=lines.map(l=>{const sq=l.mid&&l.mid!=='__skip'?Math.round(l.qty*l.per*1e6)/1e6:0;return{name:l.name,code:l.code||'',qty:l.qty,unit:l.unit,price:l.price,disc:l.disc,vatRate:l.vatRate,net:l.net,mid:l.mid,per:l.per,sq,cost:sq>0?Math.round(l.net/sq*10000)/10000:0,mv:l.mv||null}});
+      v.lines=lines.map(l=>{const sq=l.mid&&l.mid!=='__skip'?Math.round(l.qty*l.per*1e6)/1e6:0;return{name:l.name,code:l.code||'',qty:l.qty,unit:l.unit,price:l.price,disc:l.disc,vatRate:l.vatRate,net:l.net,mid:l.mid,per:l.per,sq,cost:sq>0?Math.round(l.net/sq*10000)/10000:0,mv:l.mv||null,dir:l.dir?1:0,use:l.use||null}});
       v.lines.forEach(l=>l.name&&put('maps',{id:mapKey(v.supplier,l.name),sup:v.supplier,name:l.name,mid:l.mid,per:l.per}));
       put('invoices',v);logAudit('invoice edited',invLabel(v));closeModal();toast(t('saved'));render()};
   })};
@@ -1086,7 +1095,14 @@ function invEdit(id){const v=get('invoices',id);if(!v)return;
   draw();
 }
 /* apply the difference between old and new invoice lines to stock: check everything first, then change */
+function useUndo(id){const x=get('moves',id);if(!x)return null;for(const[bid,q]of (x.parts||[])){const b=DB.batches[bid];if(!b)continue;b.qty=Math.round((b.qty+q)*1e6)/1e6;if(b._del)delete b._del;put('batches',b)}const keep={...x};del('moves',id);return keep}
 function invApply(v,orig,lines){
+  const undone=orig.filter(o=>o.use).map(o=>useUndo(o.use)).filter(Boolean);lines.forEach(l=>{l.use=null});
+  const err=invApply0(v,orig,lines);
+  if(err){undone.forEach(x=>applyMove({type:'use',mid:x.mid,qty:x.qty,dest:x.dest,note:x.note}));return err}
+  for(const l of lines){const sq=l.mid&&l.mid!=='__skip'?Math.round(l.qty*l.per*1e6)/1e6:0;if(l.dir&&sq>0){const e2=applyMove({type:'use',mid:l.mid,qty:sq,dest:kitchenDest(),note:`${t('inv')} ${v.no||''} — ${T3('صرف مباشر للمطبخ','straight to kitchen','doğrudan mutfağa')}`.trim()});if(!e2)l.use=applyMove.last}}
+  return null}
+function invApply0(v,orig,lines){
   const keep=new Set(lines.filter(l=>l.mv).map(l=>l.mv));const ops=[];
   const bOf=mvId=>{const m=get('moves',mvId);return m&&m.parts&&m.parts[0]?[m,DB.batches[m.parts[0][0]]]:[m,null]};
   for(const o of orig){if(!o.mv||keep.has(o.mv))continue;const [m,b]=bOf(o.mv);if(!m)continue;if(!b||b.qty+1e-9<m.qty)return T3(`لا يمكن حذف «${o.name}»: جزء منه استُهلك من المخزن`,`Cannot remove “${o.name}”: part of it was already used`,`“${o.name}” silinemez: bir kısmı kullanıldı`);ops.push(['void',m,b])}
