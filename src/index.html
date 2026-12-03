@@ -336,7 +336,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='3.2.0';
+const APPV='3.3.0';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -931,6 +931,7 @@ async function aiRead(file,mode){
 const normName=s=>String(s||'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
 const mapKey=(sup,name)=>{const k=normName(sup)+'|'+normName(name);let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))|0;return 'mp'+(h>>>0).toString(36)};
 const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+const aiCats=()=>[...new Set([...(S().cats||DEF_CATS),...ACATS.map(a=>a[0]).filter(c=>c!=='__skip')])];
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
 const isXml=f=>/xml/.test(f.type||'')||/\.xml$/i.test(f.name||'');
 const invItemsAI=()=>list('materials').map(m=>({id:m.id,name:m.name,unit:m.unit,cat:m.cat}));
@@ -939,7 +940,7 @@ async function aiCall(body){if(!aiOn())throw new Error(t('aiOff'));
   const {data,error}=await cloud.functions.invoke('read-label',{body});
   if(error){let msg=t('aiFail');try{const b=await error.context.json();if(/ANTHROPIC_API_KEY/.test(b.error||''))msg=t('aiOff');else if(b.error)msg+=' ('+b.error+')'}catch{}if(error.context?.status===404)msg=t('aiOff');throw new Error(msg)}
   if(!data||data.error)throw new Error(t('aiFail')+(data?.error?' ('+data.error+')':''));return data}
-async function aiInvoice(files){const body={mode:'invoice',items:invItemsAI(),maps:invMapsAI(),images:[]};
+async function aiInvoice(files){const body={mode:'invoice',items:invItemsAI(),maps:invMapsAI(),cats:aiCats(),images:[]};
   for(const f of files){if(isPdf(f))body.pdf=await fileB64(f);else body.images.push(await imgForAI(f,2000,.85))}
   return aiCall(body)}
 const UBLU={C62:'Adet',NIU:'Adet',H87:'Adet',KGM:'Kg',GRM:'g',LTR:'Lt',MLT:'mL',BX:'Kutu',PA:'Paket',PK:'Paket',CT:'Koli',CS:'Koli',BO:'Şişe',MTR:'m'};
@@ -972,24 +973,27 @@ function invStart(){ensureKitchenCat();
     o.querySelector('#iv_go').onclick=async()=>{const b=o.querySelector('#iv_go');b.disabled=true;b.textContent=T3('جارٍ القراءة… (حتى دقيقة)','Reading… (up to a minute)','Okunuyor… (bir dakikaya kadar)');
       try{let data,src;const xml=files.find(isXml);
         if(xml){data=parseUBL(await xml.text());src='xml';
-          if(data.lines.length&&aiOn()){try{const r=await aiCall({mode:'lines',items:invItemsAI(),maps:invMapsAI(),lines:data.lines.map((l,i)=>({i,name:l.name,code:l.code,qty:l.qty,unit:l.unit}))});(r.lines||[]).forEach(x=>{const l=data.lines[x.i];if(l){l.mid=x.mid||null;l.per=num(x.per)||1;l.conf=x.conf}})}catch{}}}
+          if(data.lines.length&&aiOn()){try{const r=await aiCall({mode:'lines',items:invItemsAI(),maps:invMapsAI(),cats:aiCats(),lines:data.lines.map((l,i)=>({i,name:l.name,code:l.code,qty:l.qty,unit:l.unit}))});(r.lines||[]).forEach(x=>{const l=data.lines[x.i];if(l){l.mid=x.mid||null;l.per=num(x.per)||1;l.conf=x.conf;l.cat=x.cat||null}})}catch{}}}
         else{data=await aiInvoice(files);src='ai'}
         invReview(applyMaps(data),files,src)}catch(err){toast(err.message||t('aiFail'));b.disabled=false;b.textContent=T3('اقرأ الفاتورة','Read the invoice','Faturayı oku')}}});
 }
 function invReview(data,files,src){
   const cats=S().cats||DEF_CATS;const ms=list('materials').sort(byCat);
   const lines=(data.lines||[]).map(l=>({...l,qty:num(l.qty),price:num(l.price),net:num(l.net)||num(l.qty)*num(l.price)*(1-num(l.disc)/100),per:num(l.per)||1}));
+  lines.forEach(l=>{if(l.mid||!l.name||l.autoDone)return;l.autoDone=1;const a=autoCat(l.name,l.unit,l.cat);if(a.skip){l.mid='__skip';return}
+    const ex=list('materials').find(m=>trN(m.name)===trN(a.name));if(ex){l.mid=ex.id;return}l.mid='__new';l.auto=a});
   const dup=data.no&&list('invoices').find(v=>normName(v.supplier)===normName(data.supplier)&&String(v.no)===String(data.no));
-  const opt=(sel)=>`<option value="">${T3('— اختر —','— choose —','— seçin —')}</option><option value="__new" ${sel==='__new'?'selected':''}>${T3('+ صنف جديد في المخزن','+ New stock item','+ Yeni stok kalemi')}</option><option value="__skip" ${sel==='__skip'?'selected':''}>${T3('ليس صنف مخزون (خدمة، توصيل…)','Not a stock item (service, delivery…)','Stok kalemi değil (hizmet, nakliye…)')}</option>`+ms.map(m=>`<option value="${m.id}" ${sel===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('');
-  const rowH=(l,i)=>{const m=get('materials',l.mid);return `<div class="brow" data-i="${i}" style="${!l.mid||l.conf==='low'?'border-color:var(--amb)':''}">
-    <div class="bhd"><b>${i+1}.</b><input class="l_name" value="${esc(l.name)}" placeholder="${T3('اسم البند كما في الفاتورة','Line name as on the invoice','Faturadaki satır adı')}" style="flex:1;margin:0 8px"><button type="button" class="btn sm d" data-lrm="${i}">✕</button>${l.known?`<span class="tag t-g">${T3('مطابقة محفوظة','saved match','kayıtlı eşleşme')}</span>`:l.conf?`<span class="tag ${l.conf==='high'?'t-g':l.conf==='medium'?'t-m':'t-r'}">AI ${esc(l.conf)}</span>`:''}</div>
+  const opt=(sel)=>`<option value="">${T3('— اختر —','— choose —','— seçin —')}</option><option value="__later" ${sel==='__later'?'selected':''}>${T3('⏳ أصنّفه لاحقاً','⏳ Classify later','⏳ Sonra sınıflandır')}</option><option value="__new" ${sel==='__new'?'selected':''}>${T3('+ صنف جديد في المخزن','+ New stock item','+ Yeni stok kalemi')}</option><option value="__skip" ${sel==='__skip'?'selected':''}>${T3('ليس صنف مخزون (خدمة، توصيل…)','Not a stock item (service, delivery…)','Stok kalemi değil (hizmet, nakliye…)')}</option>`+ms.map(m=>`<option value="${m.id}" ${sel===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('');
+  const rowH=(l,i)=>{const m=get('materials',l.mid),A=l.auto||autoCat(l.name,l.unit,l.cat);const cl=A.cat&&!cats.includes(A.cat)?[...cats,A.cat]:cats;return `<div class="brow" data-i="${i}" style="${!l.mid||l.conf==='low'?'border-color:var(--amb)':''}">
+    <div class="bhd"><b>${i+1}.</b><input class="l_name" value="${esc(l.name)}" placeholder="${T3('اسم البند كما في الفاتورة','Line name as on the invoice','Faturadaki satır adı')}" style="flex:1;margin:0 8px"><button type="button" class="btn sm d" data-lrm="${i}">✕</button>${l.mid==='__new'&&l.auto?`<span class="tag t-m">🤖 ${T3('صنف جديد','new item','yeni kalem')} · ${esc(l.auto.cat)}</span>`:l.known?`<span class="tag t-g">${T3('مطابقة محفوظة','saved match','kayıtlı eşleşme')}</span>`:l.conf?`<span class="tag ${l.conf==='high'?'t-g':l.conf==='medium'?'t-m':'t-r'}">AI ${esc(l.conf)}</span>`:''}</div>
     <div class="f2"><label>${T3('الكمية','Qty','Miktar')}<input class="l_q" type="number" step="any" inputmode="decimal" value="${num(l.qty)}"></label><label>${T3('وحدة الفاتورة','Invoice unit','Fatura birimi')}<input class="l_u" value="${esc(l.unit||'')}" placeholder="Adet, Kg, Koli…"></label></div>
     <div class="f2"><label>${T3('سعر الوحدة (قبل الضريبة)','Unit price (before VAT)','Birim fiyat (KDV hariç)')}<input class="l_p" type="number" step="any" inputmode="decimal" value="${num(l.price)}"></label><label>${T3('خصم %','Discount %','İskonto %')}<input class="l_d" type="number" step="any" value="${num(l.disc)}"></label></div>
     <div class="f2"><label>KDV %<input class="l_v" type="number" step="any" value="${num(l.vatRate)}"></label><label>${T3('المبلغ قبل الضريبة','Amount before VAT','KDV hariç tutar')}<input class="l_n" type="number" step="any" inputmode="decimal" value="${Math.round(num(l.net)*100)/100}"></label></div>
     <label>${T3('صنف المخزن','Stock item','Stok kalemi')}<select class="l_mid">${opt(l.mid)}</select></label>
-    <div class="l_new" style="display:${l.mid==='__new'?'block':'none'}"><div class="f2"><label>${t('name')}<input class="n_name" value="${esc(l.name)}"></label><label>${t('unit')}<select class="n_u">${UNITS.map(u=>`<option>${u}</option>`).join('')}</select></label></div>
-     <div class="f2"><label>${t('category')}<select class="n_cat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label><label class="row" style="margin-top:22px"><input type="checkbox" class="n_te" checked style="min-height:auto"> ${t('expDate')}</label></div></div>
-    <div class="l_stock" style="display:${l.mid&&l.mid!=='__skip'?'block':'none'}"><div class="f2"><label><span class="l_perl">${T3('كم','How many','Kaç')} ${esc(m?.unit||'')} ${T3('في كل','in each','her')} ${esc(l.unit||T3('وحدة','unit','birim'))}</span><input class="l_per" type="number" step="any" min="0" inputmode="decimal" value="${l.per}"></label>
+    <div class="l_new" style="display:${l.mid==='__new'?'block':'none'}"><div class="f2"><label>${t('name')}<input class="n_name" value="${esc(A.name||l.name)}"></label><label>${t('unit')}<select class="n_u">${UNITS.map(u=>`<option ${u===(A.unit||'pcs')?'selected':''}>${u}</option>`).join('')}</select></label></div>
+     <div class="f2"><label>${t('category')}<select class="n_cat">${cl.map(c=>`<option ${c===A.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="row" style="margin-top:22px"><input type="checkbox" class="n_te" ${A.skip||A.te?'checked':''} style="min-height:auto"> ${t('expDate')}</label></div>
+     <label class="n_shl" style="display:${A.te?'block':'none'}">${t('shelf')}<input class="n_shelf" type="number" min="0" inputmode="numeric" value="${num(A.shelf)||''}"></label></div>
+    <div class="l_stock" style="display:${l.mid&&l.mid!=='__skip'&&l.mid!=='__later'?'block':'none'}"><div class="f2"><label><span class="l_perl">${T3('كم','How many','Kaç')} ${esc(m?.unit||'')} ${T3('في كل','in each','her')} ${esc(l.unit||T3('وحدة','unit','birim'))}</span><input class="l_per" type="number" step="any" min="0" inputmode="decimal" value="${l.per}"></label>
      <label>${T3('يدخل المخزن','Goes into stock','Stoğa girer')} (<span class="l_squ">${esc(m?.unit||'')}</span>)<input class="l_sq" type="number" step="any" min="0" inputmode="decimal"></label></div>
      <small class="sub l_cost"></small>
      <label class="row" style="margin:4px 0 8px;color:var(--ink)"><input type="checkbox" class="l_dir" ${l.dir!=null?(l.dir?'checked':''):(m&&m.direct?'checked':'')} style="min-height:auto"> 🍳 ${T3('صرف مباشر للمطبخ (يُستهلك اليوم — بلا صلاحية)','Issue straight to the kitchen (used today — no expiry)','Doğrudan mutfağa çıkış (bugün kullanılır — SKT yok)')}</label>
@@ -1010,15 +1014,18 @@ function invReview(data,files,src){
    <div class="row" style="margin-top:12px"><button class="btn p" type="submit">${T3('اعتماد وإدخال المخزن','Approve & add to stock','Onayla ve stoğa ekle')}</button><span class="sp"></span><button class="btn" type="button" id="iv_c">${t('cancel')}</button></div></form>`,o=>{
     const upd=(row,src)=>{const i=+row.dataset.i,l=lines[i];l.name=row.querySelector('.l_name').value.trim();l.qty=num(row.querySelector('.l_q').value);l.unit=row.querySelector('.l_u').value.trim();l.price=num(row.querySelector('.l_p').value);l.disc=num(row.querySelector('.l_d').value);l.vatRate=num(row.querySelector('.l_v').value);
       if(src==='amt'){l.net=Math.round(l.qty*l.price*(1-l.disc/100)*100)/100;row.querySelector('.l_n').value=l.net}else l.net=num(row.querySelector('.l_n').value);const v=row.querySelector('.l_mid').value;
-      row.querySelector('.l_new').style.display=v==='__new'?'block':'none';row.querySelector('.l_stock').style.display=v&&v!=='__skip'?'block':'none';
-      const m=v==='__new'?{unit:row.querySelector('.n_u').value,trackExp:row.querySelector('.n_te').checked,shelf:0}:get('materials',v);if(!m)return;
+      row.querySelector('.l_new').style.display=v==='__new'?'block':'none';row.querySelector('.l_stock').style.display=v&&v!=='__skip'&&v!=='__later'?'block':'none';
+      row.querySelector('.n_shl').style.display=row.querySelector('.n_te').checked?'block':'none';
+      const m=v==='__new'?{unit:row.querySelector('.n_u').value,trackExp:row.querySelector('.n_te').checked,shelf:num(row.querySelector('.n_shelf').value)}:get('materials',v);if(!m)return;
       row.querySelector('.l_perl').textContent=`${T3('كم','How many','Kaç')} ${m.unit} ${T3('في كل','in each','her')} ${l.unit||T3('وحدة','unit','birim')}`;
       row.querySelector('.l_squ').textContent=m.unit;if(src==='sq'){const q=num(row.querySelector('.l_sq').value);if(l.qty>0)row.querySelector('.l_per').value=Math.round(q/l.qty*1e6)/1e6}const per=num(row.querySelector('.l_per').value);const sq=l.qty*per;if(src!=='sq')row.querySelector('.l_sq').value=Math.round(sq*1000)/1000;
       row.querySelector('.l_cost').textContent=sq>0?`${T3('التكلفة','Cost','Maliyet')}: ₺${fmt(Math.round(l.net/sq*100)/100)} / ${m.unit}${m.cost&&v!=='__new'?` · ${T3('السابق','before','önceki')} ₺${fmt(num(m.cost))}${num(m.cost)>0&&l.net/sq>num(m.cost)*1.03?' ▲ '+Math.round((l.net/sq/num(m.cost)-1)*100)+'%':''}`:''}`:'';
       const dir=row.querySelector('.l_dir').checked;const te=!!m.trackExp&&!dir;row.querySelector('.l_exp').style.display=te?'grid':'none';const e=row.querySelector('.l_e');if(te&&!e.value&&num(m.shelf))e.value=addDays(todayStr(),num(m.shelf))};
-    o.querySelectorAll('.brow').forEach(r=>{r.querySelectorAll('select,input').forEach(x=>{if(!x.classList.contains('l_sq'))x.addEventListener('change',()=>upd(r))});['l_q','l_p','l_d'].forEach(c=>r.querySelector('.'+c).addEventListener('input',()=>upd(r,'amt')));r.querySelector('.l_n').addEventListener('input',()=>upd(r));r.querySelector('.l_per').addEventListener('input',()=>upd(r));r.querySelector('.l_sq').addEventListener('input',()=>upd(r,'sq'));r.querySelector('.l_sq').addEventListener('change',()=>upd(r,'sq'));upd(r)});
+    o.querySelectorAll('.brow').forEach(r=>{r.querySelector('.l_name').addEventListener('change',()=>{const s=r.querySelector('.l_mid');if(s.value)return;const nm=r.querySelector('.l_name').value.trim();if(!nm)return;const a=autoCat(nm,r.querySelector('.l_u').value);if(a.skip){s.value='__skip';return}const ex=list('materials').find(m=>trN(m.name)===trN(a.name));if(ex){s.value=ex.id;return}
+      s.value='__new';r.querySelector('.n_name').value=a.name;r.querySelector('.n_u').value=a.unit;const c=r.querySelector('.n_cat');if(![...c.options].some(x=>x.value===a.cat))c.add(new Option(a.cat,a.cat));c.value=a.cat;r.querySelector('.n_te').checked=a.te;r.querySelector('.n_shelf').value=a.shelf||''});
+      r.querySelectorAll('select,input').forEach(x=>{if(!x.classList.contains('l_sq'))x.addEventListener('change',()=>upd(r))});['l_q','l_p','l_d'].forEach(c=>r.querySelector('.'+c).addEventListener('input',()=>upd(r,'amt')));r.querySelector('.l_n').addEventListener('input',()=>upd(r));r.querySelector('.l_per').addEventListener('input',()=>upd(r));r.querySelector('.l_sq').addEventListener('input',()=>upd(r,'sq'));r.querySelector('.l_sq').addEventListener('change',()=>upd(r,'sq'));upd(r)});
     o.querySelector('#iv_c').onclick=closeModal;
-    const snap=()=>{o.querySelectorAll('.brow').forEach(r=>{upd(r);const l=lines[+r.dataset.i];l.mid=r.querySelector('.l_mid').value;l.per=num(r.querySelector('.l_per').value)||1;l.exp=r.querySelector('.l_e').value;l.lot=r.querySelector('.l_lot').value;l.dir=r.querySelector('.l_dir').checked?1:0;l.known=0});
+    const snap=()=>{o.querySelectorAll('.brow').forEach(r=>{upd(r);const l=lines[+r.dataset.i];l.mid=r.querySelector('.l_mid').value;l.per=num(r.querySelector('.l_per').value)||1;l.exp=r.querySelector('.l_e').value;l.lot=r.querySelector('.l_lot').value;l.dir=r.querySelector('.l_dir').checked?1:0;l.known=0;l.autoDone=1;if(l.mid==='__new')l.auto={name:r.querySelector('.n_name').value,unit:r.querySelector('.n_u').value,cat:r.querySelector('.n_cat').value,te:r.querySelector('.n_te').checked,shelf:num(r.querySelector('.n_shelf').value)};else l.auto=null});
       return{...data,supplier:o.querySelector('#h_sup').value,no:o.querySelector('#h_no').value,date:o.querySelector('#h_date').value,taxId:o.querySelector('#h_tax').value,net:num(o.querySelector('#h_net').value),vat:num(o.querySelector('#h_vat').value),total:num(o.querySelector('#h_tot').value),lines}};
     o.querySelector('#iv_addl').onclick=()=>{const d=snap();d.lines.push({name:'',qty:1,unit:'',price:0,disc:0,vatRate:d.lines.length?num(d.lines[d.lines.length-1].vatRate):10,net:0,mid:'',per:1});invReview(d,files,src);setTimeout(()=>{const n=document.querySelectorAll('#ivf .l_name');n.length&&n[n.length-1].focus()},60)};
     o.querySelectorAll('[data-lrm]').forEach(b=>b.onclick=()=>{const d=snap();d.lines.splice(+b.dataset.lrm,1);invReview(d,files,src)});
@@ -1026,8 +1033,8 @@ function invReview(data,files,src){
     o.querySelector('#ivf').onsubmit=async e=>{e.preventDefault();const btn=o.querySelector('#ivf button.p');
       const sup=o.querySelector('#h_sup').value.trim(),no=o.querySelector('#h_no').value.trim();if(!sup)return toast(t('supplier')+' — '+t('required'));
       const rows=[...o.querySelectorAll('.brow')].map(r=>{const i=+r.dataset.i;return{l:lines[i],v:r.querySelector('.l_mid').value,per:num(r.querySelector('.l_per').value),exp:r.querySelector('.l_e').value,lot:r.querySelector('.l_lot').value.trim(),dir:r.querySelector('.l_dir').checked,r}});
-      rows.forEach(x=>{if(!x.l.name&&!x.v&&!(num(x.l.net)>0))x.v='__skip'});const miss=rows.find(x=>!x.v);if(miss){miss.r.scrollIntoView({block:'center'});return toast(T3('اختر صنف المخزن لكل بند','Choose a stock item for every line','Her satır için stok kalemi seçin'))}
-      for(const x of rows){if(x.v==='__skip')continue;const m=x.v==='__new'?{trackExp:x.r.querySelector('.n_te').checked}:get('materials',x.v);
+      rows.forEach(x=>{if(!x.l.name&&!x.v&&!(num(x.l.net)>0))x.v='__skip';else if(!x.v)x.v='__later'});const nLater=rows.filter(x=>x.v==='__later').length;
+      for(const x of rows){if(x.v==='__skip'||x.v==='__later')continue;const m=x.v==='__new'?{trackExp:x.r.querySelector('.n_te').checked}:get('materials',x.v);
         if(!(x.per>0)){x.r.scrollIntoView({block:'center'});return toast(T3('أدخل الكمية لكل وحدة','Enter the amount per unit','Birim başına miktarı girin'))}
         if(m.trackExp&&!x.dir&&!x.exp){x.r.scrollIntoView({block:'center'});return toast(t('expDate')+' — '+t('required'))}}
       btn.disabled=true;
@@ -1040,7 +1047,9 @@ function invReview(data,files,src){
       const v={id,date:o.querySelector('#h_date').value||todayStr(),rec:todayStr(),supplier:sup,no,taxId:o.querySelector('#h_tax').value.trim(),photos:paths.filter(p=>p.endsWith('.jpg')),files:paths,
         net:num(o.querySelector('#h_net').value),vat:num(o.querySelector('#h_vat').value),total:num(o.querySelector('#h_tot').value),src,by:user?.name,loc:o.querySelector('#h_loc').value||curLoc,lines:[]};
       for(const x of rows){const l=x.l;let mid=x.v;
-        if(mid==='__new'){const nm=put('materials',{name:x.r.querySelector('.n_name').value.trim()||l.name,barcode:'',cat:x.r.querySelector('.n_cat').value,storage:'dry',unit:x.r.querySelector('.n_u').value,crit:0,target:0,trackExp:x.r.querySelector('.n_te').checked,shelf:0,cost:0,img:''});logAudit('material added',nm.name);mid=nm.id}
+        if(mid==='__later'){v.lines.push({name:l.name,code:l.code||'',qty:l.qty,unit:l.unit||'',price:l.price,disc:num(l.disc),vatRate:num(l.vatRate),net:l.net,mid:'',per:1,sq:0,cost:0,cat:l.cat||null});continue}
+        if(mid==='__new'){const nmN=x.r.querySelector('.n_name').value.trim()||l.name,ex=list('materials').find(m=>trN(m.name)===trN(nmN));
+          if(ex)mid=ex.id;else{const cat=x.r.querySelector('.n_cat').value;addCats([cat]);const te=x.r.querySelector('.n_te').checked;const nm=put('materials',{name:nmN,barcode:'',cat,storage:te?'chilled':'dry',unit:x.r.querySelector('.n_u').value,crit:0,target:0,trackExp:te,shelf:te?num(x.r.querySelector('.n_shelf').value):0,cost:0,img:''});logAudit('material added',nm.name);mid=nm.id}}
         const sq=mid==='__skip'?0:Math.round(l.qty*x.per*1e6)/1e6;const cost=sq>0?Math.round(l.net/sq*10000)/10000:0;
         v.lines.push({name:l.name,code:l.code||'',qty:l.qty,unit:l.unit||'',price:l.price,disc:num(l.disc),vatRate:num(l.vatRate),net:l.net,mid,per:x.per,sq,cost});
         put('maps',{id:mapKey(sup,l.name),sup,name:l.name,mid,per:x.per});
@@ -1049,22 +1058,54 @@ function invReview(data,files,src){
         if(x.dir){const e2=applyMove({type:'use',mid,qty:sq,loc:v.loc,dest:kitchenDest(),note:`${t('inv')} ${no} — ${T3('صرف مباشر للمطبخ','straight to kitchen','doğrudan mutfağa')}`.trim()});if(!e2){v.lines[v.lines.length-1].dir=1;v.lines[v.lines.length-1].use=applyMove.last}}
         const mm=get('materials',mid);if(mm){let ch=false;if(cost>0&&num(mm.cost)!==cost){mm.cost=cost;ch=true}if(!!mm.direct!==!!x.dir){mm.direct=x.dir?1:0;ch=true}ch&&put('materials',mm)}}
       put('invoices',v);logAudit('invoice added',invLabel(v)+` · ${v.lines.length} ${T3('بنود','lines','satır')} · ₺${fmt(v.total||v.net)}`);lastInv=id;
-      closeModal();toast(t('saved'));render()}});
+      closeModal();toast(nLater?T3(`تم الحفظ — ${nLater} بند بانتظار التصنيف (من «الفواتير ← ⏳»)`,`Saved — ${nLater} line(s) waiting to be classified (Invoices → ⏳)`,`Kaydedildi — ${nLater} satır sınıflandırma bekliyor (Faturalar → ⏳)`):t('saved'));render()}});
 }
+/* ===== automatic category for new stock items read from invoices (works offline; the AI suggestion is used when it gives one) ===== */
+const ACATS=[
+ ['__skip',0,0,'nakliye kargo tasima tasıma hizmet depozito teslimat servis navlun shipping delivery service deposit'],
+ ['Vegetables & greens',1,5,'domates salatalik hiyar biber marul sogan sarimsak patates havuc kabak patlican ispanak roka maydanoz dereotu nane feslegen tere lahana brokoli karnabahar mantar turp pirasa kereviz enginar bezelye yesillik salata iceberg kivircik semizotu zencefil bamya cherry tomato cucumber pepper lettuce onion garlic potato carrot zucchini eggplant spinach rocket arugula parsley dill mint basil cabbage broccoli mushroom ginger celery leek'],
+ ['Fruits',1,7,'elma armut muz portakal mandalina limon greyfurt cilek kiraz visne uzum karpuz kavun seftali kayisi erik nar ananas mango kivi avokado yabanmersini bogurtlen ahududu incir lime misket frambuaz apple pear banana orange lemon grapefruit strawberry cherry grape watermelon melon peach apricot plum pomegranate pineapple kiwi avocado blueberry raspberry blackberry berries'],
+ ['Milk & dairy',1,10,'sut sutu peynir kasar lor labne yogurt yoğurt ayran kaymak krema tereyag tereyagi mozzarella cheddar parmesan feta mascarpone ricotta suzme kefir hellim milk cheese butter cream yoghurt yogurt halloumi'],
+ ['Meat, poultry & fish',1,3,'tavuk pilic hindi dana kuzu kiyma sucuk salam sosis pastirma jambon ton somon balik karides bonfile kofte but gogus kanat chicken beef lamb turkey ham salami sausage tuna salmon fish shrimp bacon pastrami =et =eti'],
+ ['Eggs',1,21,'yumurta egg eggs'],
+ ['Bread',1,2,'ekmek ekmegi lavas simit baget bazlama tortilla wrap bread brioche ciabatta focaccia tost pide bun'],
+ ['Bakery & desserts',1,3,'kek pasta kurabiye croissant kruvasan pogaca borek baklava tatli cheesecake brownie cookie cake muffin waffle'],
+ ['Dry goods, nuts & spices',0,0,'un seker tuz pirinc bulgur makarna mercimek nohut fasulye baharat karabiber kimyon pul kekik tarcin irmik nisasta maya yulaf chia ceviz findik badem fistik kaju susam kuru hurma galeta pasta flour sugar salt rice oats spice cinnamon walnut hazelnut almond pistachio cashew sesame'],
+ ['Oils, sauces & condiments',0,0,'yag yagi zeytinyagi aycicek ketcap mayonez hardal sos sirke eksisi salca bal recel tahin pekmez zeytin tursu oil olive ketchup mayonnaise mustard sauce vinegar honey jam pickle'],
+ ['Coffee & tea',0,0,'kahve espresso cay cayi coffee tea'],
+ ['Syrups & sauces',0,0,'surup syrup monin'],
+ ['Frozen food',0,0,'dondurulmus dondurma frozen'],
+ ['Beverages',0,0,'soda kola cola gazoz limonata meyvesuyu juice water =su =suyu maden'],
+ ['Packaging & disposables',0,0,'bardak kapak pecete poset kutu ambalaj pipet karton folyo strec kese catal kasik kraft cup lid straw napkin bag box foil'],
+ ['Cleaning & hygiene',0,0,'deterjan camasir sabun dezenfektan eldiven cop temizlik sunger bulasik havlu tuvalet cleaner soap glove detergent']];
+const trN=s=>String(s||'').toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i'}[c]));
+function autoUnit(u){u=trN(u).replace(/[^a-z]/g,'');return /^(kg|kgm|kilo|kilogram)$/.test(u)?'kg':/^(g|gr|gram|grm)$/.test(u)?'g':/^(l|lt|ltr|litre|liter)$/.test(u)?'L':/^(ml|mlt)$/.test(u)?'mL':/^(sise|bottle)$/.test(u)?'bottle':/^(paket|pk|pa|pack)$/.test(u)?'pack':/^(kutu|box|bx)$/.test(u)?'box':'pcs'}
+function autoCat(name,unit,aiCat){const toks=trN(name).split(/[^a-z0-9]+/).filter(Boolean);
+  let hit=null;for(const [cat,te,shelf,kw] of ACATS){for(const k of kw.split(' ')){const ex=k[0]==='=',w=ex?k.slice(1):k;if(toks.some(tk=>ex?tk===w:(w.length<4?tk===w:tk.startsWith(w)))){hit=[cat,te,shelf];break}}if(hit)break}
+  if(!hit&&aiCat){const a=ACATS.find(x=>x[0]===aiCat);hit=a?[a[0],a[1],a[2]]:[aiCat,0,0]}
+  if(!hit)hit=[curLoc==='kitchen'?KCAT:'Other',0,0];
+  if(hit[0]==='__skip')return{skip:1};
+  return{cat:hit[0],te:!!hit[1],shelf:hit[2],unit:autoUnit(unit),name:String(name||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('tr').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('tr'))}}
+function addCats(cs){const st=DB.settings.main;if(!st)return;const cur=st.cats||DEF_CATS;const add=[...new Set(cs)].filter(c=>c&&!cur.includes(c));if(add.length){st.cats=[...cur,...add];put('settings',st)}}
+function autoNewMat(name,unit,aiCat){const a=autoCat(name,unit,aiCat);if(a.skip)return null;const ex=list('materials').find(m=>trN(m.name)===trN(a.name));if(ex)return ex;
+  addCats([a.cat]);const nm=put('materials',{name:a.name,barcode:'',cat:a.cat,storage:a.te?'chilled':'dry',unit:a.unit,crit:0,target:0,trackExp:a.te,shelf:a.shelf,cost:0,img:''});logAudit('material added',nm.name+' (auto)');return nm}
 /* ===== invoices table + edit (stock adjusts with each change) ===== */
 function invLines(v){const mv=list('moves').filter(x=>x.inv===v.id&&x.type==='in');const used=new Set();
   if(v.lines&&v.lines.length)return v.lines.map(l=>{let m=l.mv&&get('moves',l.mv);if(!m&&l.mid&&l.mid!=='__skip')m=mv.find(x=>x.mid===l.mid&&!used.has(x.id));if(m)used.add(m.id);
     const b=m&&m.parts&&m.parts[0]&&DB.batches[m.parts[0][0]];return{...l,mv:m?m.id:null,exp:b?b.exp:'',lot:b?b.lot:''}});
   return mv.map(m=>{const mm=get('materials',m.mid)||{};const b=m.parts&&m.parts[0]&&DB.batches[m.parts[0][0]];const pr=num(m.price);
     return{name:mm.name||'?',code:'',qty:m.qty,unit:mm.unit||'',price:pr,disc:0,vatRate:0,net:pr*m.qty,mid:m.mid,per:1,sq:m.qty,cost:pr,mv:m.id,exp:b?b.exp:'',lot:b?b.lot:''}})}
+const isPend=l=>!l.mid;
+const nPend=v=>(v.lines||[]).filter(isPend).length;
 V.invoices=el=>{if(!can('inv'))return V.home(el);
   const st=vstate,ul=userLocs(user);if(st.loc===undefined)st.loc=ul.includes(curLoc)?curLoc:ul[0];if(st.loc!=='all'&&!ul.includes(st.loc))st.loc=ul[0];
-  const mode=st.mode||'inv',ed=!!st.ed,q=normName(st.q||''),mon=st.mon||'all',sup=st.sup||'all';
+  const mode=st.mode||'inv',ed=!!st.ed,pend=!!st.pend,q=normName(st.q||''),mon=st.mon||'all',sup=st.sup||'all';
   const nL=v=>(v.lines&&v.lines.length)||list('moves').filter(x=>x.inv===v.id&&x.type==='in').length;
   const inLoc=list('invoices').filter(v=>st.loc==='all'?ul.includes(v.loc||'cafe'):(v.loc||'cafe')===st.loc);
   const mons=[...new Set(inLoc.map(v=>String(v.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
   const sups=[...new Set(inLoc.map(v=>(v.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
-  const rows=inLoc.filter(v=>(mon==='all'||String(v.date).startsWith(mon))&&(sup==='all'||(v.supplier||'').trim()===sup)&&(!q||normName(v.supplier).includes(q)||normName(v.no).includes(q)||(mode==='lines'&&(v.lines||[]).some(l=>normName(l.name).includes(q)))));
+  const totPend=inLoc.reduce((a,v)=>a+nPend(v),0);
+  const rows=inLoc.filter(v=>(!pend||nPend(v))&&(mon==='all'||String(v.date).startsWith(mon))&&(sup==='all'||(v.supplier||'').trim()===sup)&&(!q||normName(v.supplier).includes(q)||normName(v.no).includes(q)||(mode==='lines'&&(v.lines||[]).some(l=>normName(l.name).includes(q)))));
   /* sorting */
   const TXT=['supplier','no','name','unit','item','loc','src','by'];
   const sk=st.sk||'date',sd=st.sd||(TXT.includes(sk)?1:-1);
@@ -1072,6 +1113,7 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
   const lsum=v=>Math.round(invLines(v).reduce((a,l)=>a+num(l.net),0)*100)/100;
   let data;
   if(mode==='lines'){data=[];rows.forEach(v=>invLines(v).forEach((l,i)=>{const m=get('materials',l.mid);const sq=m?Math.round(num(l.qty)*(num(l.per)||1)*1000)/1000:0;
+      if(pend&&!isPend(l))return;
       if(q&&!(normName(v.supplier).includes(q)||normName(v.no).includes(q)||normName(l.name).includes(q)||(m&&normName(m.name).includes(q))))return;
       data.push({v,l,i,m,id:v.id,date:v.date||'',supplier:v.supplier||'',no:String(v.no||''),name:l.name||'',qty:num(l.qty),unit:l.unit||'',price:num(l.price),disc:num(l.disc),vatRate:num(l.vatRate),net:num(l.net),item:m?m.name:'',sq,cost:sq>0?Math.round(num(l.net)/sq*100)/100:0,loc:locName(v.loc||'cafe')})}))}
   else data=rows.map(v=>({v,id:v.id,date:v.date||'',supplier:v.supplier||'',no:String(v.no||''),lines:nL(v),net:num(v.net),vat:num(v.vat),total:num(v.total),src:v.src||'',loc:locName(v.loc||'cafe'),by:v.by||'',diff:v.net&&nL(v)?Math.abs(lsum(v)-num(v.net))>1:false}));
@@ -1083,16 +1125,16 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
   let table;
   if(mode==='lines'){
     table=`<thead><tr>${TH('date',T3('التاريخ','Date','Tarih'))}${TH('supplier',t('supplier'))}${TH('no',t('invNo'))}${TH('name',T3('البند','Line','Satır'))}${TH('qty',T3('الكمية','Qty','Miktar'),1)}${TH('unit',T3('الوحدة','Unit','Birim'))}${TH('price',T3('السعر','Price','Fiyat'),1)}${TH('disc',T3('خصم %','Disc %','İsk %'),1)}${TH('vatRate','KDV %',1)}${TH('net',T3('المبلغ','Amount','Tutar'),1)}${TH('item',T3('صنف المخزن','Stock item','Stok kalemi'))}${TH('sq',T3('يدخل المخزن','Into stock','Stoğa'),1)}${TH('cost',T3('تكلفة الوحدة','Unit cost','Birim maliyet'),1)}${ul.length>1?TH('loc',T3('الموقع','Location','Konum')):''}</tr></thead><tbody>
-    ${data.map(r=>`<tr ${ed?'':`data-iv="${r.id}" style="cursor:pointer"`}><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.supplier||'—')}</td><td>${esc(r.no)}</td>${E(r,'name',esc(r.name||'—'),'text')}${E(r,'qty',fmt(r.qty),'number',1)}${E(r,'unit',esc(r.unit),'text')}${E(r,'price',money(r.price),'number',1)}${E(r,'disc',r.disc?r.disc+'%':'·','number',1)}${E(r,'vatRate',r.vatRate+'%','number',1)}${E(r,'net','<b>'+money(r.net)+'</b>','number',1)}${E(r,'mid',r.m?esc(r.m.name):`<span class="sub">${T3('ليس مخزون','not stock','stok değil')}</span>`,'mid')}${r.m?E(r,'sq',fmt(r.sq)+' '+esc(r.m.unit),'number',1):'<td class="n">·</td>'}<td class="n">${r.cost?'₺'+fmt(r.cost):'·'}</td>${ul.length>1?`<td style="white-space:nowrap">${L(r.v,r.loc)}</td>`:''}</tr>`).join('')||`<tr><td colspan="14" class="sub">${t('empty')}</td></tr>`}</tbody>
+    ${data.map(r=>`<tr ${ed?'':`data-iv="${r.id}" style="cursor:pointer"`}><td style="white-space:nowrap">${esc(r.date)}</td><td>${esc(r.supplier||'—')}</td><td>${esc(r.no)}</td>${E(r,'name',esc(r.name||'—'),'text')}${E(r,'qty',fmt(r.qty),'number',1)}${E(r,'unit',esc(r.unit),'text')}${E(r,'price',money(r.price),'number',1)}${E(r,'disc',r.disc?r.disc+'%':'·','number',1)}${E(r,'vatRate',r.vatRate+'%','number',1)}${E(r,'net','<b>'+money(r.net)+'</b>','number',1)}${E(r,'mid',r.m?esc(r.m.name):isPend(r.l)?`<span class="tag t-m">⏳ ${T3('بانتظار التصنيف','to classify','sınıflandırılacak')}</span>`:`<span class="sub">${T3('ليس مخزون','not stock','stok değil')}</span>`,'mid')}${r.m?E(r,'sq',fmt(r.sq)+' '+esc(r.m.unit),'number',1):'<td class="n">·</td>'}<td class="n">${r.cost?'₺'+fmt(r.cost):'·'}</td>${ul.length>1?`<td style="white-space:nowrap">${L(r.v,r.loc)}</td>`:''}</tr>`).join('')||`<tr><td colspan="14" class="sub">${t('empty')}</td></tr>`}</tbody>
     ${data.length?`<tfoot><tr><td colspan="9"><b>${T3('المجموع','Total','Toplam')} (${data.length} ${T3('بند','lines','satır')})</b></td><td class="n"><b>₺${fmt(Math.round(data.reduce((a,r)=>a+r.net,0)))}</b></td><td colspan="5"></td></tr></tfoot>`:''}`}
   else{
     table=`<thead><tr>${TH('date',T3('التاريخ','Date','Tarih'))}${TH('supplier',t('supplier'))}${TH('no',t('invNo'))}${TH('lines',T3('بنود','Lines','Satır'),1)}${TH('net',T3('قبل الضريبة','Before VAT','KDV hariç'),1)}${TH('vat','KDV',1)}${TH('total',T3('الإجمالي','Total','Toplam'),1)}${TH('src',T3('المصدر','Source','Kaynak'))}${ul.length>1?TH('loc',T3('الموقع','Location','Konum')):''}${TH('by',T3('أدخلها','By','Giren'))}${ed?'<th></th>':''}</tr></thead><tbody>
-    ${data.map(r=>`<tr ${ed?'':`data-iv="${r.id}" style="cursor:pointer"`}>${E(r,'date',esc(r.date),'date')}${E(r,'supplier','<b>'+esc(r.supplier||'—')+'</b>','text')}${E(r,'no',esc(r.no),'text')}<td class="n">${r.lines}</td>${E(r,'net',money(r.net)+(r.diff?` <span title="${T3('لا يساوي مجموع البنود','Does not match the sum of lines','Satır toplamıyla uyuşmuyor')}" style="color:#c0392b">⚠︎</span>`:''),'number',1)}${E(r,'vat',money(r.vat),'number',1)}${E(r,'total','<b>'+money(r.total)+'</b>','number',1)}<td>${{ai:'🤖 AI',xml:'📄 XML',edit:'✏️'}[r.src]||'✍️'}</td>${ul.length>1?`<td style="white-space:nowrap">${L(r.v,r.loc)}</td>`:''}<td>${esc(r.by)}</td>${ed?`<td><button class="btn sm" data-open="${r.id}">${T3('فتح','Open','Aç')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="11" class="sub">${t('empty')}</td></tr>`}</tbody>
+    ${data.map(r=>`<tr ${ed?'':`data-iv="${r.id}" style="cursor:pointer"`}>${E(r,'date',esc(r.date),'date')}${E(r,'supplier','<b>'+esc(r.supplier||'—')+'</b>','text')}${E(r,'no',esc(r.no),'text')}<td class="n">${r.lines}${nPend(r.v)?` <span class="tag t-m" title="${T3('بنود بانتظار التصنيف','lines to classify','sınıflandırılacak satır')}">⏳${nPend(r.v)}</span>`:''}</td>${E(r,'net',money(r.net)+(r.diff?` <span title="${T3('لا يساوي مجموع البنود','Does not match the sum of lines','Satır toplamıyla uyuşmuyor')}" style="color:#c0392b">⚠︎</span>`:''),'number',1)}${E(r,'vat',money(r.vat),'number',1)}${E(r,'total','<b>'+money(r.total)+'</b>','number',1)}<td>${{ai:'🤖 AI',xml:'📄 XML',edit:'✏️'}[r.src]||'✍️'}</td>${ul.length>1?`<td style="white-space:nowrap">${L(r.v,r.loc)}</td>`:''}<td>${esc(r.by)}</td>${ed?`<td><button class="btn sm" data-open="${r.id}">${T3('فتح','Open','Aç')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="11" class="sub">${t('empty')}</td></tr>`}</tbody>
     ${data.length?`<tfoot><tr><td colspan="4"><b>${T3('المجموع','Total','Toplam')} (${data.length})</b></td><td class="n"><b>₺${fmt(Math.round(data.reduce((a,r)=>a+r.net,0)))}</b></td><td class="n"><b>₺${fmt(Math.round(data.reduce((a,r)=>a+r.vat,0)))}</b></td><td class="n"><b>₺${fmt(Math.round(data.reduce((a,r)=>a+r.total,0)))}</b></td><td colspan="4"></td></tr></tfoot>`:''}`}
   el.innerHTML=head('🧾 '+T3('فواتير المشتريات','Purchase invoices','Alış faturaları'),ed?T3('وضع التعديل: اضغط أي خلية منقّطة لتصحيحها، ثم Enter أو اضغط خارجها للحفظ. الكميات في المخزن تتعدّل تلقائياً.','Edit mode: tap any dotted cell to fix it, then Enter or tap outside to save. Stock adjusts automatically.','Düzenleme modu: düzeltmek için noktalı hücreye dokunun, Enter ile kaydedin. Stok otomatik güncellenir.'):T3('اضغط عنوان أي عمود للفرز. اضغط أي صف لفتح الفاتورة، أو شغّل «تعديل الخلايا» للتصحيح داخل الجدول.','Tap a column title to sort. Tap a row to open the invoice, or turn on «Edit cells» to fix values in the table.','Sıralamak için sütun başlığına dokunun. Faturayı açmak için satıra dokunun veya tabloda düzeltmek için «Hücreleri düzenle»yi açın.'))+
   `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn p" id="iv_new">+ ${T3('فاتورة جديدة','New invoice','Yeni fatura')}</button>
     <button class="btn ${mode==='inv'?'p':''}" data-mode="inv">🧾 ${T3('الفواتير','Invoices','Faturalar')}</button><button class="btn ${mode==='lines'?'p':''}" data-mode="lines">📋 ${T3('البنود (تفصيلي)','Lines (detail)','Satırlar (detay)')}</button>
-    <button class="btn ${ed?'p':''}" id="iv_ed">✏️ ${ed?T3('إنهاء التعديل','Done editing','Düzenlemeyi bitir'):T3('تعديل الخلايا','Edit cells','Hücreleri düzenle')}</button><span class="sp"></span><button class="btn" id="iv_csv">⬇︎ Excel (CSV)</button></div>
+    ${totPend||pend?`<button class="btn ${pend?'p':''}" id="iv_pend" style="${pend?'':'border-color:var(--amb)'}">⏳ ${T3('بانتظار التصنيف','To classify','Sınıflandırılacak')} (${totPend})</button>`:''}<button class="btn ${ed?'p':''}" id="iv_ed">✏️ ${ed?T3('إنهاء التعديل','Done editing','Düzenlemeyi bitir'):T3('تعديل الخلايا','Edit cells','Hücreleri düzenle')}</button><span class="sp"></span><button class="btn" id="iv_csv">⬇︎ Excel (CSV)</button></div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
     ${ul.length>1?`<select id="iv_loc" style="width:auto"><option value="all" ${st.loc==='all'?'selected':''}>${T3('كل الأقسام','All locations','Tüm konumlar')}</option>${ul.map(id=>`<option value="${id}" ${st.loc===id?'selected':''}>${id==='kitchen'?'🍳':'☕'} ${esc(locName(id))}</option>`).join('')}</select>`:''}
     <select id="iv_mon" style="width:auto"><option value="all">${T3('كل الأشهر','All months','Tüm aylar')}</option>${mons.map(m=>`<option ${m===mon?'selected':''}>${m}</option>`).join('')}</select>
@@ -1102,6 +1144,7 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
   $('#iv_new').onclick=invStart;
   el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode;st.sk=null;st.sd=null;render()});
   $('#iv_ed').onclick=()=>{st.ed=!ed;render()};
+  const pb=$('#iv_pend');pb&&(pb.onclick=()=>{st.pend=!pend;if(st.pend){st.mode='lines';st.ed=true}render()});
   const lc=$('#iv_loc');lc&&(lc.onchange=e=>{st.loc=e.target.value;st.mon='all';st.sup='all';render()});
   $('#iv_mon').onchange=e=>{st.mon=e.target.value;render()};
   $('#iv_sup').onchange=e=>{st.sup=e.target.value;render()};
@@ -1112,7 +1155,7 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
   el.querySelectorAll('td.ec').forEach(td=>td.onclick=()=>{if(td.querySelector('input,select'))return;
     const {id,f,t:ty}=td.dataset,i=td.dataset.i===''?null:+td.dataset.i,v=get('invoices',id);if(!v)return;
     const l=i!==null?invLines(v)[i]:null;let cur;
-    if(f==='mid'){const ms=list('materials').sort(byCat);td.innerHTML=`<select style="min-width:180px"><option value="__skip">${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>${ms.map(m=>`<option value="${m.id}" ${l.mid===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('')}</select>`;cur=l.mid||'__skip'}
+    if(f==='mid'){const ms=list('materials').sort(byCat);const A=autoCat(l.name,l.unit,l.cat);td.innerHTML=`<select style="min-width:180px">${isPend(l)?`<option value="" selected>⏳ ${T3('اختر…','choose…','seçin…')}</option>`:''}${A.skip?'':`<option value="__new">🤖 + ${T3('صنف جديد','new item','yeni kalem')}: ${esc(A.name)} · ${esc(A.cat)}</option>`}<option value="__skip" ${l.mid==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>${ms.map(m=>`<option value="${m.id}" ${l.mid===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('')}</select>`;cur=l.mid||''}
     else{cur=l?(f==='sq'?Math.round(num(l.qty)*(num(l.per)||1)*1000)/1000:l[f]):v[f];if(ty==='number')cur=Math.round(num(cur)*1e4)/1e4;
       td.innerHTML=`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} value="${esc(cur??'')}" style="min-width:${ty==='text'?140:90}px;min-height:36px;padding:4px 6px">`}
     const x=td.querySelector('input,select');x.focus();x.select&&x.select();let done=0;
@@ -1121,14 +1164,14 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
     x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}else if(e.key==='Escape'){done=1;render()}});
     x.addEventListener(f==='mid'?'change':'blur',commit);if(f==='mid')x.addEventListener('blur',()=>{if(!done){done=1;render()}})});
   $('#iv_csv').onclick=()=>{const L=[['date','supplier','tax_id','invoice_no','location','line','code','qty','unit','unit_price','discount_%','vat_%','line_net','stock_item','stock_qty','stock_unit','unit_cost']];
-    rows.forEach(v=>invLines(v).forEach(l=>{const m=get('materials',l.mid);L.push([v.date,v.supplier,v.taxId||'',v.no,locName(v.loc||'cafe'),l.name,l.code||'',l.qty,l.unit,l.price,l.disc||0,l.vatRate||0,l.net,m?m.name:(l.mid==='__skip'?'(not stock)':''),l.sq||'',m?m.unit:'',l.cost||''])}));
+    rows.forEach(v=>invLines(v).forEach(l=>{const m=get('materials',l.mid);L.push([v.date,v.supplier,v.taxId||'',v.no,locName(v.loc||'cafe'),l.name,l.code||'',l.qty,l.unit,l.price,l.disc||0,l.vatRate||0,l.net,m?m.name:(l.mid==='__skip'?'(not stock)':'(to classify)'),l.sq||'',m?m.unit:'',l.cost||''])}));
     const csv='﻿'+L.map(r=>r.map(x=>{x=String(x??'');return /[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`purchase-invoices-${st.loc}-${mon}.csv`;a.click()};
 };
 /* inline edits from the invoices table */
 function invHeadSet(v,f,val){if(f==='date'&&!val)return t('required');v[f]=['net','vat','total'].includes(f)?num(val):String(val).trim();put('invoices',v);logAudit('invoice edited',invLabel(v)+' · '+f);return null}
 function invLineSet(v,i,f,val){const lines=invLines(v).map(l=>({...l})),orig=lines.map(l=>({...l})),l=lines[i];if(!l)return 'line?';
-  if(f==='mid'){l.mid=val;l.per=num(l.per)||1}
+  if(f==='mid'){if(val==='__new'){const nm=autoNewMat(l.name,l.unit,l.cat);if(!nm)return T3('هذا البند ليس صنف مخزون','This line is not a stock item','Bu satır stok kalemi değil');val=nm.id}l.mid=val;l.per=num(l.per)||1}
   else if(f==='sq'){const q=num(val);if(q<0)return t('required');if(!(num(l.qty)>0))return T3('أدخل الكمية أولاً','Enter the quantity first','Önce miktarı girin');l.per=Math.round(q/num(l.qty)*1e6)/1e6}
   else if(f==='name'||f==='unit')l[f]=String(val).trim();
   else{l[f]=num(val);if(['qty','price','disc'].includes(f))l.net=Math.round(num(l.qty)*num(l.price)*(1-num(l.disc)/100)*100)/100}
@@ -1136,16 +1179,16 @@ function invLineSet(v,i,f,val){const lines=invLines(v).map(l=>({...l})),orig=lin
   const err=invSaveLines(v,orig,lines);if(err)return err;logAudit('invoice edited',invLabel(v)+' · '+(l.name||'')+' · '+f);return null}
 function invSaveLines(v,orig,lines,hdr){const err=invApply(v,orig,lines);if(err)return err;if(hdr)Object.assign(v,hdr);
   v.lines=lines.map(l=>{const sq=l.mid&&l.mid!=='__skip'?Math.round(l.qty*l.per*1e6)/1e6:0;return{name:l.name,code:l.code||'',qty:l.qty,unit:l.unit,price:l.price,disc:l.disc,vatRate:l.vatRate,net:l.net,mid:l.mid,per:l.per,sq,cost:sq>0?Math.round(l.net/sq*10000)/10000:0,mv:l.mv||null,dir:l.dir?1:0,use:l.use||null}});
-  v.lines.forEach(l=>l.name&&put('maps',{id:mapKey(v.supplier,l.name),sup:v.supplier,name:l.name,mid:l.mid,per:l.per}));
+  v.lines.forEach(l=>l.name&&l.mid&&put('maps',{id:mapKey(v.supplier,l.name),sup:v.supplier,name:l.name,mid:l.mid,per:l.per}));
   put('invoices',v);return null}
 function invEdit(id){const v=get('invoices',id);if(!v)return;
   const ms=list('materials').sort(byCat);let lines=invLines(v).map(l=>({...l}));const orig=lines.map(l=>({...l}));
-  const opt=sel=>`<option value="__skip" ${sel==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>`+ms.map(m=>`<option value="${m.id}" ${sel===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('');
+  const opt=sel=>`<option value="" ${sel===''?'selected':''}>⏳ ${T3('أصنّفه لاحقاً','Classify later','Sonra sınıflandır')}</option><option value="__skip" ${sel==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>`+ms.map(m=>`<option value="${m.id}" ${sel===m.id?'selected':''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('');
   const rowH=(l,i)=>`<div class="brow" data-i="${i}"><div class="bhd"><b>${i+1}.</b><input class="e_name" value="${esc(l.name)}" style="flex:1;margin:0 8px"><button type="button" class="btn sm d" data-del="${i}">✕</button></div>
     <div class="f2"><label>${T3('الكمية','Qty','Miktar')}<input class="e_q" type="number" step="any" value="${num(l.qty)}"></label><label>${T3('وحدة الفاتورة','Invoice unit','Fatura birimi')}<input class="e_u" value="${esc(l.unit||'')}"></label></div>
     <div class="f2"><label>${T3('سعر الوحدة (قبل الضريبة)','Unit price (before VAT)','Birim fiyat (KDV hariç)')}<input class="e_p" type="number" step="any" value="${num(l.price)}"></label><label>${T3('خصم %','Discount %','İskonto %')}<input class="e_d" type="number" step="any" value="${num(l.disc)}"></label></div>
     <div class="f2"><label>KDV %<input class="e_v" type="number" step="any" value="${num(l.vatRate)}"></label><label>${T3('المبلغ قبل الضريبة','Amount before VAT','KDV hariç tutar')}<input class="e_n" type="number" step="any" value="${Math.round(num(l.net)*100)/100}"></label></div>
-    <label>${T3('صنف المخزن','Stock item','Stok kalemi')}<select class="e_mid">${opt(l.mid||'__skip')}</select></label>
+    <label>${T3('صنف المخزن','Stock item','Stok kalemi')}<select class="e_mid">${opt(l.mid==null?'__skip':l.mid)}</select></label>
     <div class="e_st"><div class="f2"><label class="e_perl">${T3('كم وحدة مخزن في كل وحدة فاتورة','Stock units per invoice unit','Fatura birimi başına stok birimi')}<input class="e_per" type="number" step="any" value="${num(l.per)||1}"></label><label>${T3('يدخل المخزن','Goes into stock','Stoğa girer')} (<span class="e_squ"></span>)<input class="e_sq" type="number" step="any" min="0" inputmode="decimal"></label></div>
      <label class="row" style="margin:4px 0 8px;color:var(--ink)"><input type="checkbox" class="e_dir" ${l.dir?'checked':''} style="min-height:auto"> 🍳 ${T3('صرف مباشر للمطبخ','Straight to the kitchen','Doğrudan mutfağa')}</label>
      <div class="f2"><label>${t('expDate')}<input class="e_exp" type="date" value="${esc(l.exp||'')}"></label><label>${t('lot')}<input class="e_lot" value="${esc(l.lot||'')}"></label></div><small class="sub e_cost"></small></div></div>`;

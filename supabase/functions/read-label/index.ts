@@ -13,19 +13,20 @@ const json = (o: unknown, status = 200) =>
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-function invoicePrompt(items: {id:string,name:string,unit?:string,cat?:string}[], maps: unknown[], lines?: unknown[]): string {
+function invoicePrompt(items: {id:string,name:string,unit?:string,cat?:string}[], maps: unknown[], lines?: unknown[], cats: string[] = []): string {
   const match = `Inventory list (JSON, use these ids only): ${JSON.stringify(items)}
 Known mappings from earlier invoices (supplier + invoice item name -> inventory id and "per"); prefer these when the names match: ${JSON.stringify(maps)}
-For EACH line choose the inventory item it is (mid) or null if it is not in the list or is not a stock item (service, delivery, deposit). Then give "per" = how many inventory units are in ONE invoice unit of that line. Examples: invoice unit "Koli" of 12 x 1 L milk, inventory unit "L" -> per 12; same koli but inventory unit "pcs"/"bottle" -> per 12; invoice "KG" and inventory "g" -> per 1000; invoice "Adet" 500 g pack and inventory "kg" -> per 0.5; same unit -> per 1. Read pack sizes from the item name (e.g. "12x1L", "6'lı", "24 adet", "1000 gr"). conf = high|medium|low.`;
+For EACH line choose the inventory item it is (mid) or null if it is not in the list or is not a stock item (service, delivery, deposit). Then give "per" = how many inventory units are in ONE invoice unit of that line. Examples: invoice unit "Koli" of 12 x 1 L milk, inventory unit "L" -> per 12; same koli but inventory unit "pcs"/"bottle" -> per 12; invoice "KG" and inventory "g" -> per 1000; invoice "Adet" 500 g pack and inventory "kg" -> per 0.5; same unit -> per 1. Read pack sizes from the item name (e.g. "12x1L", "6'lı", "24 adet", "1000 gr"). conf = high|medium|low.
+When mid is null and the line IS a stock item (food, drink, packaging, cleaning...), also give "cat" = the best category for a NEW inventory item, chosen from this list: ${JSON.stringify(cats)} (vegetables and herbs -> vegetables, fruits -> fruits, milk/cheese/yogurt/butter/cream -> dairy, meat/chicken/fish -> meat, etc.). For services, delivery or deposits give "cat": null.`;
   if (lines) return `These are the lines of a supplier invoice for a coffee shop (already parsed, JSON): ${JSON.stringify(lines)}
 ${match}
-Reply with ONLY JSON: {"lines":[{"i":index,"mid":"id or null","per":number,"conf":"high|medium|low"}]}`;
+Reply with ONLY JSON: {"lines":[{"i":index,"mid":"id or null","per":number,"conf":"high|medium|low","cat":"category or null"}]}`;
   return `These image(s)/document are the page(s) of ONE supplier invoice (usually Turkish: e-Fatura, e-Arşiv or paper fatura) for a coffee shop.
 Read the header: supplier name (Satıcı / Ünvan), supplier tax number (VKN or TCKN), invoice number (Fatura No), invoice date (DD.MM.YYYY -> YYYY-MM-DD), currency.
 Read EVERY item line in order: name exactly as printed (Mal/Hizmet), product code if any, quantity (Miktar), unit as printed (Adet, Kg, Lt, Koli, Paket, Kutu...), unit price before VAT (Birim Fiyat), discount % if any (İskonto), VAT rate % (KDV), and the line amount before VAT (Mal Hizmet Tutarı). Numbers use Turkish format: 1.234,56 = 1234.56.
 Read the totals: total before VAT (Mal Hizmet Toplam / KDV Matrahı), total VAT (Hesaplanan KDV), grand total (Ödenecek Tutar / Vergiler Dahil Toplam).
 ${match}
-Reply with ONLY JSON: {"supplier":"...","taxId":"digits or null","no":"...","date":"YYYY-MM-DD or null","currency":"TRY","net":number,"vat":number,"total":number,"lines":[{"name":"...","code":"or null","qty":number,"unit":"...","price":number,"disc":number,"vatRate":number,"net":number,"mid":"id or null","per":number,"conf":"high|medium|low"}]}`;
+Reply with ONLY JSON: {"supplier":"...","taxId":"digits or null","no":"...","date":"YYYY-MM-DD or null","currency":"TRY","net":number,"vat":number,"total":number,"lines":[{"name":"...","code":"or null","qty":number,"unit":"...","price":number,"disc":number,"vatRate":number,"net":number,"mid":"id or null","per":number,"conf":"high|medium|low","cat":"category or null"}]}`;
 }
 
 function prompt(mode: string, cats: string[], items: {id:string,name:string,cat?:string}[] = []): string {
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
     const content: unknown[] = [];
     if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
     for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: im } });
-    content.push({ type: "text", text: isInv ? invoicePrompt(itemList, Array.isArray(maps) ? maps.slice(0, 400) : [], mode === "lines" ? lines : undefined) : prompt(mode, cats, itemList) });
+    content.push({ type: "text", text: isInv ? invoicePrompt(itemList, Array.isArray(maps) ? maps.slice(0, 400) : [], mode === "lines" ? lines : undefined, Array.isArray(cats) ? cats.map(String).slice(0, 60) : []) : prompt(mode, cats, itemList) });
 
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
       if (out.date && !/^\d{4}-\d{2}-\d{2}$/.test(out.date)) out.date = null;
       out.lines = Array.isArray(out.lines) ? out.lines : [];
       const ids = new Set(itemList.map((x: { id: string }) => String(x.id)));
-      for (const l of out.lines) { if (l.mid && !ids.has(String(l.mid))) l.mid = null; l.per = Number(l.per) > 0 ? Number(l.per) : 1; }
+      for (const l of out.lines) { if (l.mid && !ids.has(String(l.mid))) l.mid = null; l.per = Number(l.per) > 0 ? Number(l.per) : 1; if (l.mid || typeof l.cat !== "string") l.cat = null; }
       return json(out);
     }
     if (out.exp && !/^\d{4}-\d{2}-\d{2}$/.test(out.exp)) out.exp = null;
