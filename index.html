@@ -68,6 +68,7 @@ h2{font-family:var(--serif);font-weight:500;font-size:24px;margin:0 0 12px;line-
 /* surfaces */
 .card{background:var(--card);border-radius:var(--r);padding:20px;margin-bottom:18px;box-shadow:var(--sh)}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-bottom:18px}
+.pbox{margin:10px 0 0;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.6}.pbox.pbad{background:#fdecea;border:1px solid #f0b4ac;color:#7a2318}.pbox.pbad ul{margin:6px 0 4px;padding-inline-start:20px}.pbox .btn{margin-inline-start:6px}
 .btn:disabled,.btn[disabled]{opacity:.42;cursor:not-allowed;filter:grayscale(.4)}
 .rgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-bottom:18px}.rcard{background:var(--card,#fff);border:1px solid var(--line);border-radius:20px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s,box-shadow .12s}.rcard:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}.rcard>b{font-size:15px;line-height:1.3}.ri{border-radius:14px;background:var(--soft) center/cover no-repeat;display:flex;align-items:center;justify-content:center}.rl{display:flex;justify-content:space-between;font-size:13px}.rl span{color:var(--sub,#777)}.rview .ri{width:100%}.ladder td{padding:6px 8px}.ladder tr.hl td{background:var(--soft);font-size:15px}
 .kpi{background:#fff;border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);position:relative;overflow:hidden}
@@ -876,7 +877,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "4.6.0";
+const APPV = "4.6.1";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -3703,11 +3704,11 @@ function recipeForm(id) {
   };
   draw();
 }
-function prodForm(rid) {
+function prodForm(rid, loc0) {
   const rs = list("recipes").sort((a, b) => a.name.localeCompare(b.name));
   if (!rs.length) return toast(T3("أضف وصفة أولاً", "Add a recipe first", "Önce bir reçete ekleyin"));
   const UL = userLocs(user);
-  let K = UL.includes(curLoc) ? curLoc : UL[0];
+  let K = loc0 && UL.includes(loc0) ? loc0 : UL.includes(curLoc) ? curLoc : UL[0];
   let r = get("recipes", rid) || rs[0], n = 1;
   const draw = () => {
     const need = (r.lines || []).filter((l) => !isX(l)).map((l) => {
@@ -3721,7 +3722,7 @@ function prodForm(rid) {
       return `${fmt(Math.round(v / x.f * 1e3) / 1e3)} ${esc(u)}`;
     };
     modal(`<h2>🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</h2>
-   ${UL.length > 1 ? `<label>${T3("مكان الإنتاج", "Where it is made", "Üretim yeri")}<select id="p_loc">${UL.map((l) => `<option value="${l}" ${l === K ? "selected" : ""}>${l === "kitchen" ? "🍳" : "☕"} ${esc(locName(l))}</option>`).join("")}</select></label>` : ""}
+   ${UL.length > 1 ? `<p style="margin:0 0 4px;font-weight:700;color:var(--mut);font-size:14px">${T3("مكان الإنتاج", "Where it is made", "Üretim yeri")}</p><div class="row" style="gap:8px;margin-bottom:10px">${UL.map((l) => `<button type="button" class="btn ${l === K ? "p" : ""}" data-pl="${l}">${l === "kitchen" ? "🍳" : "☕"} ${esc(locName(l))}</button>`).join("")}</div>` : ""}
    <p class="sub" style="margin:-4px 0 10px">${T3(`تُخصم المكونات من مخزون ${locName(K)} ويُضاف المنتج الجاهز إليه.`, `Ingredients leave the ${locName(K)} stock and the finished product is added there.`, `Malzemeler ${locName(K)} stoğundan düşer.`)}</p>
    <label>${T3("الوصفة", "Recipe", "Reçete")}<select id="p_r">${rs.map((x) => `<option value="${x.id}" ${x.id === r.id ? "selected" : ""}>${rIcon(x)} ${esc(x.name)}</option>`).join("")}</select></label>
    <label>${T3("عدد الدفعات (كم مرة حضّرت الوصفة)", "Batches (how many times you made the recipe)", "Parti sayısı")}<input id="p_n" type="number" step="any" min="0" inputmode="decimal" value="${n}"></label>
@@ -3730,18 +3731,26 @@ function prodForm(rid) {
       const ok = x.q <= x.have + 1e-9;
       return `<tr><td>${esc(x.m ? mName(x.m) : "?")}</td><td class="n">${show(x, x.q)}</td><td class="n ${ok ? "" : "dn"}">${show(x, x.have)}</td><td>${ok ? "✅" : can("in") || can("inv") || isAdmin() ? `<button type="button" class="btn sm" data-opn="${x.l.mid}" title="${T3("أضف الكمية الموجودة فعلاً", "Add the quantity you actually have", "Mevcut miktarı ekle")}">➕</button>` : "❌"}</td></tr>`;
     }).join("")}</tbody></table>
-   ${short.length ? `<div class="card err" style="margin:10px 0 0;padding:10px 12px"><b>⚠️ ${T3("لا يمكن تسجيل الإنتاج — ينقص في مخزون", "Cannot record production — missing in the stock of", "Üretim kaydedilemez — eksik:")} ${esc(locName(K))}:</b><ul style="margin:6px 0 0;padding-inline-start:18px">${short.map((x) => `<li>${esc(x.m ? mName(x.m) : "?")}: ${T3("ينقص", "missing", "eksik")} <b>${show(x, x.q - x.have)}</b></li>`).join("")}</ul><small class="sub">${T3("أدخل فاتورة هذه المواد، أو اضغط ➕ بجانب المادة لتسجيل الكمية الموجودة عندكم فعلاً (رصيد افتتاحي).", "Enter the invoice for these items, or tap ➕ next to an item to record the quantity you actually have (opening stock).", "Faturayı girin veya ➕ ile mevcut miktarı ekleyin.")}</small></div>` : ""}
+   ${short.length ? (() => {
+      const alt = UL.filter((l) => l !== K).map((l) => ({ l, miss: need.filter((x) => x.q > onHand(x.l.mid, l) + 1e-9).length })).sort((a, b) => a.miss - b.miss)[0];
+      return alt && alt.miss < short.length ? `<div class="pbox" style="background:var(--soft);border:1px solid var(--line)">💡 ${alt.miss === 0 ? T3(`كل المواد متوفرة في ${locName(alt.l)}`, `Everything is available at ${locName(alt.l)}`, `Hepsi ${locName(alt.l)} içinde mevcut`) : T3(`في ${locName(alt.l)} ينقص ${alt.miss} فقط`, `At ${locName(alt.l)} only ${alt.miss} missing`, `${locName(alt.l)}: ${alt.miss} eksik`)} <button type="button" class="btn sm p" id="p_alt" data-l="${alt.l}">${alt.l === "kitchen" ? "🍳" : "☕"} ${T3("الإنتاج في", "Produce at", "Üret:")} ${esc(locName(alt.l))}</button></div>` : "";
+    })() : ""}
+   ${short.length ? `<div class="pbox pbad"><b>⚠️ ${T3("لا يمكن تسجيل الإنتاج — ينقص في مخزون", "Cannot record production — missing in the stock of", "Üretim kaydedilemez — eksik:")} ${esc(locName(K))}:</b><ul style="margin:6px 0 0;padding-inline-start:18px">${short.map((x) => `<li>${esc(x.m ? mName(x.m) : "?")}: ${T3("ينقص", "missing", "eksik")} <b>${show(x, x.q - x.have)}</b></li>`).join("")}</ul><small class="sub">${T3("أدخل فاتورة هذه المواد، أو اضغط ➕ بجانب المادة لتسجيل الكمية الموجودة عندكم فعلاً (رصيد افتتاحي).", "Enter the invoice for these items, or tap ➕ next to an item to record the quantity you actually have (opening stock).", "Faturayı girin veya ➕ ile mevcut miktarı ekleyin.")}</small></div>` : ""}
    <div class="row" style="margin-top:12px"><button class="btn p" id="p_ok" ${short.length || !(n > 0) ? "disabled" : ""}>${T3("تأكيد الإنتاج", "Confirm production", "Üretimi onayla")}</button><span class="sp"></span><button class="btn" id="p_x">${t("cancel")}</button></div>`, (o) => {
       o.querySelector("#p_r").onchange = (e) => {
         r = get("recipes", e.target.value);
         draw();
       };
-      const pl = o.querySelector("#p_loc");
-      pl && (pl.onchange = (e) => {
-        K = e.target.value;
+      o.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => {
+        K = b.dataset.pl;
         draw();
       });
-      o.querySelectorAll("[data-opn]").forEach((b) => b.onclick = () => openingStock(b.dataset.opn, K, () => prodForm(r.id)));
+      const pa = o.querySelector("#p_alt");
+      pa && (pa.onclick = () => {
+        K = pa.dataset.l;
+        draw();
+      });
+      o.querySelectorAll("[data-opn]").forEach((b) => b.onclick = () => openingStock(b.dataset.opn, K, () => prodForm(r.id, K)));
       o.querySelector("#p_n").onchange = (e) => {
         n = num(e.target.value);
         draw();
