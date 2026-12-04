@@ -877,7 +877,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.0.1";
+const APPV = "5.0.2";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -2940,7 +2940,9 @@ V.invoices = (el) => {
   st.loc = "all";
   const mode = st.mode || "inv", ed = !!st.ed, pend = !!st.pend, q = normName(st.q || ""), mon = st.mon || "all", sup = st.sup || "all";
   const nL = (v) => v.lines && v.lines.length || list("moves").filter((x) => x.inv === v.id && x.type === "in").length;
-  const inLoc = list("invoices").filter((v) => invLocs(v).some((x) => st.loc === "all" ? ul.includes(x) : x === st.loc));
+  const isRcpt = (v) => !v.supplier && !(v.lines && v.lines.length) && !v.src;
+  const nRc = list("invoices").filter(isRcpt).length;
+  const inLoc = list("invoices").filter((v) => (st.rcpt ? isRcpt(v) : !isRcpt(v)) && invLocs(v).some((x) => st.loc === "all" ? ul.includes(x) : x === st.loc));
   const mons = [...new Set(inLoc.map((v) => String(v.date || "").slice(0, 7)).filter(Boolean))].sort().reverse();
   const sups = [...new Set(inLoc.map((v) => (v.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
   const totPend = inLoc.reduce((a, v) => a + nPend(v), 0);
@@ -2987,7 +2989,7 @@ V.invoices = (el) => {
     <button class="btn ${mode === "inv" ? "p" : ""}" data-mode="inv">🧾 ${T3("الفواتير", "Invoices", "Faturalar")}</button><button class="btn ${mode === "lines" ? "p" : ""}" data-mode="lines">📋 ${T3("البنود (تفصيلي)", "Lines (detail)", "Satırlar (detay)")}</button>
     ${totPend || pend ? `<button class="btn ${pend ? "p" : ""}" id="iv_pend" style="${pend ? "" : "border-color:var(--amb)"}">⏳ ${T3("بانتظار التصنيف", "To classify", "Sınıflandırılacak")} (${totPend})</button>` : ""}<button class="btn ${ed ? "p" : ""}" id="iv_ed">✏️ ${ed ? T3("إنهاء التعديل", "Done editing", "Düzenlemeyi bitir") : T3("تعديل الخلايا", "Edit cells", "Hücreleri düzenle")}</button><span class="sp"></span><button class="btn" id="iv_csv">⬇︎ Excel (CSV)</button></div>
    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
-    <span class="tag" style="align-self:center">🏢 ${T3("مخزن الشركة الموحّد", "Company stock", "Şirket stoğu")}</span>
+    <span class="tag" style="align-self:center">🏢 ${T3("مخزن الشركة الموحّد", "Company stock", "Şirket stoğu")}</span>${nRc ? `<button class="btn sm ${st.rcpt ? "p" : ""}" id="iv_rc">📷 ${st.rcpt ? T3("عودة للفواتير", "Back to invoices", "Faturalara dön") : T3("استلامات بصورة", "Photo receipts", "Fotoğraflı girişler") + " (" + nRc + ")"}</button>` : ""}
     <select id="iv_mon" style="width:auto"><option value="all">${T3("كل الأشهر", "All months", "Tüm aylar")}</option>${mons.map((m2) => `<option ${m2 === mon ? "selected" : ""}>${m2}</option>`).join("")}</select>
     <select id="iv_sup" style="width:auto;max-width:220px"><option value="all">${T3("كل الموردين", "All suppliers", "Tüm tedarikçiler")}</option>${sups.map((s) => `<option value="${esc(s)}" ${s === sup ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
     <input id="iv_q" placeholder="${mode === "lines" ? T3("بحث: مورد، رقم، أو مادة", "Search: supplier, no. or item", "Ara: tedarikçi, no veya ürün") : T3("بحث: مورد أو رقم", "Search: supplier or no.", "Ara: tedarikçi veya no")}" value="${esc(st.q || "")}" style="width:auto;flex:1;min-width:150px"></div></div>
@@ -3010,6 +3012,11 @@ V.invoices = (el) => {
       st.mode = "lines";
       st.ed = true;
     }
+    render();
+  });
+  const rcb = $("#iv_rc");
+  rcb && (rcb.onclick = () => {
+    st.rcpt = !st.rcpt;
     render();
   });
   const lc = $("#iv_loc");
