@@ -875,7 +875,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "4.2.0";
+const APPV = "4.3.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1722,6 +1722,7 @@ function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, p
   applyMove.last = mvo.id;
   return null;
 }
+const canPrice = () => user && user.role === "admin";
 const can = (perm) => user && (user.role === "admin" || user.role === "staff" && (user.perms || []).includes(perm));
 const isAdmin = () => (user == null ? void 0 : user.role) === "admin";
 let user = null, view = "home", vstate = {}, idleT;
@@ -1812,7 +1813,7 @@ function render() {
   if (!user) return renderLogin(root);
   resetIdle();
   const expCount = LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length + noDateB().length;
-  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat([["prodlist"]]).concat(can("prod") ? [["kpl"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
+  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat([["prodlist"]]).concat(canPrice() ? [["kpl"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
   root.innerHTML = `<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t("stockroom")}<br>${esc(S().shop && S().shop !== "Shopresso" ? S().shop : "ESTD 2025")}</span></div>
     <div class="sync" id="sync"></div>
@@ -3353,23 +3354,23 @@ V.recipes = (el) => {
   const all = list("recipes").sort((a, b) => a.name.localeCompare(b.name));
   const rs = all.filter((r) => (!fc || (r.rcat || "other") === fc) && (!q || normName(r.name).includes(q)));
   const used = RCATS.filter((c) => all.some((r) => (r.rcat || "other") === c[0]));
-  el.innerHTML = head("📋 " + T3("الوصفات", "Recipes", "Reçeteler"), T3("اضغط أي منتج لترى مكوناته وطريقته وسعر توريده للكافيه.", "Tap a product to see its ingredients, method and transfer price to the café.", "Malzemeleri, yapılışı ve kafeye transfer fiyatı için ürüne dokunun.")) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn p" id="rc_new">+ ${T3("وصفة جديدة", "New recipe", "Yeni reçete")}</button>${can("prod") ? `<button class="btn" id="rc_prod">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}<button class="btn" id="rc_kpl">📊 ${T3("حساب المطبخ", "Kitchen account", "Mutfak hesabı")}</button><span class="sp"></span><input id="rc_q" placeholder="${T3("بحث…", "Search…", "Ara…")}" value="${esc(st.q || "")}" style="width:auto;min-width:150px"></div>
+  el.innerHTML = head("📋 " + T3("الوصفات", "Recipes", "Reçeteler"), T3("اضغط أي منتج لترى مكوناته وطريقته وسعر توريده للكافيه.", "Tap a product to see its ingredients, method and transfer price to the café.", "Malzemeleri, yapılışı ve kafeye transfer fiyatı için ürüne dokunun.")) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">${canPrice() ? `<button class="btn p" id="rc_new">+ ${T3("وصفة جديدة", "New recipe", "Yeni reçete")}</button>` : ""}${can("prod") ? `<button class="btn" id="rc_prod">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}${canPrice() ? `<button class="btn" id="rc_kpl">📊 ${T3("حساب المطبخ", "Kitchen account", "Mutfak hesabı")}</button>` : ""}<span class="sp"></span><input id="rc_q" placeholder="${T3("بحث…", "Search…", "Ara…")}" value="${esc(st.q || "")}" style="width:auto;min-width:150px"></div>
    ${used.length > 1 ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button class="btn sm ${!fc ? "p" : ""}" data-rcf="">${T3("الكل", "All", "Tümü")} (${all.length})</button>${used.map((c) => `<button class="btn sm ${fc === c[0] ? "p" : ""}" data-rcf="${c[0]}">${c[1]} ${rcatName(c[0])} (${all.filter((r) => (r.rcat || "other") === c[0]).length})</button>`).join("")}</div>` : ""}</div>
   <div class="rgrid">${rs.map((r) => {
     const mg = recipeMargin(r);
     const noc = (r.lines || []).some((l) => !lineUP(l));
     return `<div class="rcard" data-rc="${r.id}">${rPic(r)}<b>${esc(r.name)}</b>
-     <div class="rl"><span>${T3("توريد", "Transfer", "Transfer")}</span><b>${f2(mg.tp)}</b></div>
-     <div class="rl"><span>${T3("المنيو", "Menu", "Menü")}</span><b>${r.price ? "₺" + fmt(num(r.price)) : "—"}</b></div>
-     ${mg.markup != null ? `<span class="tag ${mg.low ? "t-r" : "t-g"}">${T3("ربح الكافيه", "Café profit", "Kafe kârı")} ${mg.markup.toFixed(0)}%</span>` : ""}${noc ? `<span class="tag t-r">${T3("مادة بلا سعر", "no cost", "fiyatsız")}</span>` : ""}</div>`;
+     ${canPrice() ? `<div class="rl"><span>${T3("توريد", "Transfer", "Transfer")}</span><b>${f2(mg.tp)}</b></div>
+     <div class="rl"><span>${T3("المنيو", "Menu", "Menü")}</span><b>${r.price ? "₺" + fmt(num(r.price)) : "—"}</b></div>` : ""}
+     ${canPrice() && mg.markup != null ? `<span class="tag ${mg.low ? "t-r" : "t-g"}">${T3("ربح الكافيه", "Café profit", "Kafe kârı")} ${mg.markup.toFixed(0)}%</span>` : ""}${canPrice() && noc ? `<span class="tag t-r">${T3("مادة بلا سعر", "no cost", "fiyatsız")}</span>` : ""}</div>`;
   }).join("") || `<div class="card sub">${t("empty")}</div>`}</div>`;
-  $("#rc_new").onclick = () => recipeForm();
+  $("#rc_new") && ($("#rc_new").onclick = () => recipeForm());
   $("#rc_prod") && ($("#rc_prod").onclick = () => prodForm());
-  $("#rc_kpl").onclick = () => {
+  $("#rc_kpl") && ($("#rc_kpl").onclick = () => {
     view = "kpl";
     vstate = {};
     render();
-  };
+  });
   el.querySelectorAll("[data-rcf]").forEach((b) => b.onclick = () => {
     st.rc = b.dataset.rcf;
     render();
@@ -3393,15 +3394,15 @@ function recipeView(id) {
   const mg = recipeMargin(r), T = mg.T, y = num(r.yield) || 1;
   const ln = (r.lines || []).map((l) => {
     const m2 = lineM(l) || {}, f = rUF(l, m2);
-    return `<tr><td>${esc(isX(l) ? l.name : mName(m2))}${isX(l) ? ' <small class="sub">✍️</small>' : ""}</td><td class="n">${fmt(Math.round(num(l.qty) / f * 1e3) / 1e3)} ${esc(m2.unit ? rU(l, m2) : "")}</td><td class="n">${lineUP(l) ? f2(lineUP(l)) + "/" + esc(m2.unit || "") : '<span class="tag t-r">—</span>'}</td><td class="n"><b>${f2(lineCost(l))}</b></td></tr>`;
+    return `<tr><td>${esc(isX(l) ? l.name : mName(m2))}${isX(l) ? ' <small class="sub">✍️</small>' : ""}</td><td class="n">${fmt(Math.round(num(l.qty) / f * 1e3) / 1e3)} ${esc(m2.unit ? rU(l, m2) : "")}</td>${canPrice() ? `<td class="n">${lineUP(l) ? f2(lineUP(l)) + "/" + esc(m2.unit || "") : '<span class="tag t-r">—</span>'}</td><td class="n"><b>${f2(lineCost(l))}</b></td>` : ""}</tr>`;
   }).join("");
   const row = (a, b, strong, cls = "") => `<tr class="${cls}"><td>${strong ? "<b>" + a + "</b>" : a}</td><td class="n">${strong ? "<b>" + b + "</b>" : b}</td></tr>`;
   const hk = onHand(r.pid, "kitchen"), hc = onHand(r.pid, "cafe");
   modal(`<div class="rview">${rPic(r, 150, 72)}<h2 style="margin:10px 0 2px">${esc(r.name)}</h2><p class="sub" style="margin:0 0 10px">${rIcon({ rcat: r.rcat })} ${rcatName(r.rcat || "other")} · ${T3("العائد", "Yield", "Verim")} ${fmt(y)} · ${T3("الصلاحية", "Shelf life", "Raf ömrü")} ${fmt(num(r.shelf))} ${T3("يوم", "days", "gün")}${r.pid ? ` · ${T3("المخزون", "Stock", "Stok")}: 🍳 ${fmt(hk)} / ☕ ${fmt(hc)}` : ""}</p>
    <h3>🧾 ${T3("المكونات", "Ingredients", "Malzemeler")}${y > 1 ? ` <small class="sub">(${T3("للوصفة كاملة", "whole batch", "tüm parti")})</small>` : ""}</h3>
-   <div class="scroll"><table><thead><tr><th>${T3("المكوّن", "Ingredient", "Malzeme")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th><th class="n">${T3("آخر سعر", "Last price", "Son fiyat")}</th><th class="n">${T3("التكلفة", "Cost", "Maliyet")}</th></tr></thead><tbody>${ln}</tbody><tfoot><tr><td colspan="3"><b>${T3("مجموع المواد", "Materials total", "Malzeme toplamı")}</b></td><td class="n"><b>${f2(T.mat)}</b></td></tr></tfoot></table></div>
+   <div class="scroll"><table><thead><tr><th>${T3("المكوّن", "Ingredient", "Malzeme")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th>${canPrice() ? `<th class="n">${T3("آخر سعر", "Last price", "Son fiyat")}</th><th class="n">${T3("التكلفة", "Cost", "Maliyet")}</th>` : ""}</tr></thead><tbody>${ln}</tbody>${canPrice() ? `<tfoot><tr><td colspan="3"><b>${T3("مجموع المواد", "Materials total", "Malzeme toplamı")}</b></td><td class="n"><b>${f2(T.mat)}</b></td></tr></tfoot>` : ""}</table></div>
    <h3>👩‍🍳 ${T3("طريقة التحضير", "Method", "Yapılışı")}</h3><div class="card" style="white-space:pre-wrap;margin:0 0 12px">${r.method ? esc(r.method) : `<span class="sub">${T3("لم تُكتب الطريقة بعد — اضغط تعديل لإضافتها.", "No method yet — tap Edit to add it.", "Henüz yapılış yok.")}</span>`}</div>
-   <h3>💰 ${T3("السعر للقطعة الواحدة", "Price per piece", "Adet başı fiyat")}</h3>
+   ${canPrice() ? `<h3>💰 ${T3("السعر للقطعة الواحدة", "Price per piece", "Adet başı fiyat")}</h3>
    <table class="ladder"><tbody>
     ${row("🍳 " + T3("مواد", "Materials", "Malzeme"), f2(T.matU))}${row("+ " + T3("هدر المطبخ", "Kitchen waste", "Mutfak firesi") + ` ${fmt(num(r.waste))}%`, f2(T.wasteU))}${row("+ " + T3("تشغيل المطبخ (كهرباء، مياه، غاز، نثريات)", "Kitchen running costs (power, water, gas, sundries)", "Mutfak işletme") + ` ${fmt(num(r.op))}%`, f2(T.opU))}
     ${row("= " + T3("تكلفة المطبخ", "Kitchen cost", "Mutfak maliyeti"), f2(T.unit), 1)}
@@ -3411,8 +3412,8 @@ function recipeView(id) {
     ${row("= " + T3("تكلفة الكافيه", "Café cost", "Kafe maliyeti"), f2(mg.cc), 1)}
     ${row("☕ " + T3("السعر المقترح للمنيو (مع KDV)", "Suggested menu price (incl. VAT)", "Önerilen menü fiyatı (KDV dahil)") + ` · ${mg.pm === "mk" ? T3("ربح", "profit", "kâr") + " " + fmt(num((_a = r.mk) != null ? _a : 60)) + "%" : T3("هامش", "margin", "marj") + " " + fmt(num(r.target || 60)) + "%"}`, "₺" + fmt(Math.ceil(mg.suggested)), 1)}
     ${num(r.price) ? row(T3("سعر المنيو الحالي", "Current menu price", "Mevcut menü fiyatı"), "₺" + fmt(num(r.price)), 1, "hl") + row(T3("ربح الكافيه في القطعة", "Café profit per piece", "Kafe kârı / adet"), `<span class="${mg.net - mg.cc < 0 ? "dn" : ""}">${f2(mg.net - mg.cc)}</span> · ${mg.markup.toFixed(0)}% ${T3("على التكلفة", "on cost", "maliyete")}`) : ""}
-   </tbody></table>
-   <div class="row" style="margin-top:14px">${can("prod") || isAdmin() ? `<button class="btn p" id="rv_e">✏️ ${T3("تعديل", "Edit", "Düzenle")}</button>` : ""}${can("prod") && curLoc === "kitchen" ? `<button class="btn" id="rv_p">🍳 ${T3("إنتاج", "Produce", "Üret")}</button>` : ""}<span class="sp"></span><button class="btn" id="rv_x">${T3("إغلاق", "Close", "Kapat")}</button></div></div>`, (o) => {
+   </tbody></table>` : ""}
+   <div class="row" style="margin-top:14px">${canPrice() ? `<button class="btn p" id="rv_e">✏️ ${T3("تعديل", "Edit", "Düzenle")}</button>` : ""}${can("prod") && curLoc === "kitchen" ? `<button class="btn" id="rv_p">🍳 ${T3("إنتاج", "Produce", "Üret")}</button>` : ""}<span class="sp"></span><button class="btn" id="rv_x">${T3("إغلاق", "Close", "Kapat")}</button></div></div>`, (o) => {
     o.querySelector("#rv_x").onclick = closeModal;
     const e = o.querySelector("#rv_e");
     e && (e.onclick = () => {
@@ -3629,7 +3630,7 @@ function prodForm(rid) {
     modal(`<h2>🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")} — ${esc(locName(curLoc))}</h2>
    <label>${T3("الوصفة", "Recipe", "Reçete")}<select id="p_r">${rs.map((x) => `<option value="${x.id}" ${x.id === r.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
    <label>${T3("عدد الدفعات (كم مرة حضّرت الوصفة)", "Batches (how many times you made the recipe)", "Parti sayısı")}<input id="p_n" type="number" step="any" min="0" value="${n}"></label>
-   <p><b>${T3("سينتج", "Will produce", "Üretilecek")}: ${fmt(num(r.yield) * n)} × ${esc(r.name)}</b> · ${T3("الصلاحية حتى", "expires", "SKT")} ${addDays(todayStr(), num(r.shelf))} · ${T3("تكلفة القطعة", "unit cost", "birim")} ₺${fmt(Math.round(c.unit * 100) / 100)}</p>
+   <p><b>${T3("سينتج", "Will produce", "Üretilecek")}: ${fmt(num(r.yield) * n)} × ${esc(r.name)}</b> · ${T3("الصلاحية حتى", "expires", "SKT")} ${addDays(todayStr(), num(r.shelf))} · ${canPrice() ? `${T3("تكلفة القطعة", "unit cost", "birim")} ₺${fmt(Math.round(c.unit * 100) / 100)}` : ""}</p>
    <table><thead><tr><th>${T3("المادة", "Item", "Malzeme")}</th><th class="n">${T3("المطلوب", "Needed", "Gerekli")}</th><th class="n">${T3("المتوفر هنا", "Here", "Burada")}</th></tr></thead><tbody>${need.map((x) => `<tr><td>${esc(x.m ? x.m.name : "?")}</td><td class="n">${fmt(x.q)} ${esc(x.m ? x.m.unit : "")}</td><td class="n ${x.q > x.have + 1e-9 ? "dn" : ""}">${fmt(x.have)}</td></tr>`).join("")}</tbody></table>
    ${short.length ? `<p class="sub" style="color:var(--red)">⚠️ ${T3("كمية غير كافية في هذا الموقع — سجّل فاتورة المواد أو استلامها أولاً", "Not enough here — record the invoice or receipt first", "Burada yeterli değil — önce fatura/girişi kaydedin")}</p>` : ""}
    <div class="row" style="margin-top:12px"><button class="btn p" id="p_ok" ${short.length || !(n > 0) ? "disabled" : ""}>${T3("تأكيد الإنتاج", "Confirm production", "Üretimi onayla")}</button><span class="sp"></span><button class="btn" id="p_x">${t("cancel")}</button></div>`, (o) => {
@@ -3702,8 +3703,8 @@ function xferSend() {
   const to = "cafe";
   const items = list("materials").map((m2) => ({ m: m2, have: onHand(m2.id) })).filter((x) => x.have > 1e-9).sort((a, b) => (a.m.cat === PCAT ? 0 : 1) - (b.m.cat === PCAT ? 0 : 1) || a.m.name.localeCompare(b.m.name));
   modal(`<h2>🚚 ${T3("إرسالية إلى", "Dispatch to", "Sevkiyat:")} ${esc(locName(to))}</h2><p class="sub">${T3("أدخل الكميات المرسلة. تُخصم من المطبخ الآن وتُضاف للكافيه عند تأكيد الاستلام هناك.", "Enter the quantities sent. They leave the kitchen now and are added at the café once received there.", "Gönderilen miktarları girin.")}</p>
-   <div class="scroll" style="max-height:55vh"><table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th class="n">${T3("المتوفر", "On hand", "Stok")}</th><th class="n">${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}</th><th class="n">${T3("أرسل", "Send", "Gönder")}</th></tr></thead><tbody>${items.map((x) => `<tr><td>${x.m.cat === PCAT ? "🍳 " : ""}${esc(mName(x.m))}</td><td class="n">${fmt(x.have)} ${esc(x.m.unit)}</td><td class="n">${f2(xPrice(x.m.id))}</td><td class="n"><input data-x="${x.m.id}" data-p="${xPrice(x.m.id)}" type="number" step="any" min="0" max="${x.have}" style="width:90px"></td></tr>`).join("") || `<tr><td colspan="4" class="sub">${t("empty")}</td></tr>`}</tbody></table></div>
-   <p style="margin:8px 0 0"><b>${T3("قيمة الإرسالية", "Dispatch value", "Sevkiyat değeri")}: <span id="x_tot">₺0</span></b></p>
+   <div class="scroll" style="max-height:55vh"><table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th class="n">${T3("المتوفر", "On hand", "Stok")}</th>${canPrice() ? `<th class="n">${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}</th>` : ""}<th class="n">${T3("أرسل", "Send", "Gönder")}</th></tr></thead><tbody>${items.map((x) => `<tr><td>${x.m.cat === PCAT ? "🍳 " : ""}${esc(mName(x.m))}</td><td class="n">${fmt(x.have)} ${esc(x.m.unit)}</td>${canPrice() ? `<td class="n">${f2(xPrice(x.m.id))}</td>` : ""}<td class="n"><input data-x="${x.m.id}" data-p="${xPrice(x.m.id)}" type="number" step="any" min="0" max="${x.have}" style="width:90px"></td></tr>`).join("") || `<tr><td colspan="4" class="sub">${t("empty")}</td></tr>`}</tbody></table></div>
+   <p style="margin:8px 0 0;${canPrice() ? "" : "display:none"}"><b>${T3("قيمة الإرسالية", "Dispatch value", "Sevkiyat değeri")}: <span id="x_tot">₺0</span></b></p>
    <div class="row" style="margin-top:12px"><button class="btn p" id="x_ok">${T3("إرسال", "Send", "Gönder")}</button><span class="sp"></span><button class="btn" id="x_x">${t("cancel")}</button></div>`, (o) => {
     o.querySelector("#x_x").onclick = closeModal;
     o.querySelectorAll("[data-x]").forEach((i) => i.addEventListener("input", () => {
@@ -3738,12 +3739,12 @@ function xferReceive(id) {
   const x = get("xfers", id);
   if (!x) return;
   modal(`<h2>📦 ${T3("استلام إرسالية", "Receive dispatch", "Sevkiyat teslim al")} #${esc(x.no)}</h2><p class="sub">${T3("من", "From", "Gönderen")} ${esc(locName(x.from))} · ${esc(x.date)} · ${esc(x.by || "")} — ${T3("عدّ ما وصل فعلاً وعدّل إن اختلف.", "count what actually arrived and correct any difference.", "gelenleri sayın.")}</p>
-   <table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th>${t("expDate")}</th><th class="n">${T3("السعر", "Price", "Fiyat")}</th><th class="n">${T3("أُرسل", "Sent", "Gönderilen")}</th><th class="n">${T3("وصل", "Arrived", "Gelen")}</th><th>${T3("أين", "Where", "Nereye")}</th></tr></thead><tbody>${x.lines.map((l, i) => {
+   <table><thead><tr><th>${T3("الصنف", "Item", "Ürün")}</th><th>${t("expDate")}</th><th class="n">${canPrice() ? T3("السعر", "Price", "Fiyat") : ""}</th><th class="n">${T3("أُرسل", "Sent", "Gönderilen")}</th><th class="n">${T3("وصل", "Arrived", "Gelen")}</th><th>${T3("أين", "Where", "Nereye")}</th></tr></thead><tbody>${x.lines.map((l, i) => {
     const m2 = get("materials", l.mid) || {};
     const fz = m2.storage === "fridge" || m2.storage === "chilled" || m2.cat === PCAT;
-    return `<tr><td>${esc(mName(m2) || "?")}${l.pd ? `<br><small class="sub">${T3("إنتاج", "made", "üretim")} ${esc(l.pd)}</small>` : ""}</td><td>${esc(l.exp || "—")}</td><td class="n">${f2(l.cost)}</td><td class="n">${fmt(l.qty)} ${esc(m2.unit || "")}</td><td class="n"><input data-r="${i}" type="number" step="any" min="0" value="${l.qty}" style="width:90px"></td><td>${zoneSel(`data-z="${i}"`, l.zone || zoneDef(l.mid))}</td></tr>`;
+    return `<tr><td>${esc(mName(m2) || "?")}${l.pd ? `<br><small class="sub">${T3("إنتاج", "made", "üretim")} ${esc(l.pd)}</small>` : ""}</td><td>${esc(l.exp || "—")}</td><td class="n">${canPrice() ? f2(l.cost) : ""}</td><td class="n">${fmt(l.qty)} ${esc(m2.unit || "")}</td><td class="n"><input data-r="${i}" type="number" step="any" min="0" value="${l.qty}" style="width:90px"></td><td>${zoneSel(`data-z="${i}"`, l.zone || zoneDef(l.mid))}</td></tr>`;
   }).join("")}</tbody></table>
-   <p style="margin:8px 0 0"><b>${T3("قيمة الإرسالية", "Dispatch value", "Sevkiyat değeri")}: ${f2(x.lines.reduce((a, l) => a + l.qty * num(l.cost), 0))}</b></p>
+   <p style="margin:8px 0 0;${canPrice() ? "" : "display:none"}"><b>${T3("قيمة الإرسالية", "Dispatch value", "Sevkiyat değeri")}: ${f2(x.lines.reduce((a, l) => a + l.qty * num(l.cost), 0))}</b></p>
    <div class="row" style="margin-top:12px"><button class="btn p" id="r_ok">${T3("تأكيد الاستلام", "Confirm receipt", "Teslimi onayla")}</button><span class="sp"></span><button class="btn" id="r_x">${t("cancel")}</button></div>`, (o) => {
     o.querySelector("#r_x").onclick = closeModal;
     o.querySelector("#r_ok").onclick = () => {
@@ -3763,7 +3764,7 @@ V.xfers = (el) => {
   ${xs.map((x) => {
     var _a, _b;
     const short = x.rec ? x.lines.filter((l, i) => num(x.rec.got[i]) < l.qty - 1e-9).length : 0;
-    return `<tr ${x.status === "sent" && x.to === curLoc ? `data-xr="${x.id}" style="cursor:pointer"` : ""}><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.by || "")}</td><td class="n">${x.lines.length}</td><td class="n">${f2((_a = x.value) != null ? _a : x.lines.reduce((a, l) => a + l.qty * num(l.cost), 0))}</td><td>${x.status === "sent" ? `<span class="tag t-m">${T3("بالطريق", "In transit", "Yolda")}</span>` : `<span class="tag ${short ? "t-r" : "t-g"}">${short ? T3("ناقص", "Short", "Eksik") + " (" + short + ")" : T3("مستلمة", "Received", "Teslim")}</span>`}</td><td>${esc(((_b = x.rec) == null ? void 0 : _b.by) || "")}</td></tr>`;
+    return `<tr ${x.status === "sent" && x.to === curLoc ? `data-xr="${x.id}" style="cursor:pointer"` : ""}><td>${esc(x.no)}</td><td>${esc(x.date)}</td><td>${esc(x.by || "")}</td><td class="n">${x.lines.length}</td><td class="n">${canPrice() ? f2((_a = x.value) != null ? _a : x.lines.reduce((a, l) => a + l.qty * num(l.cost), 0)) : ""}</td><td>${x.status === "sent" ? `<span class="tag t-m">${T3("بالطريق", "In transit", "Yolda")}</span>` : `<span class="tag ${short ? "t-r" : "t-g"}">${short ? T3("ناقص", "Short", "Eksik") + " (" + short + ")" : T3("مستلمة", "Received", "Teslim")}</span>`}</td><td>${esc(((_b = x.rec) == null ? void 0 : _b.by) || "")}</td></tr>`;
   }).join("") || `<tr><td colspan="7" class="sub">${t("empty")}</td></tr>`}</tbody></table></div></div>`;
   $("#xs_new") && ($("#xs_new").onclick = xferSend);
   el.querySelectorAll("[data-xr]").forEach((r) => r.onclick = () => xferReceive(r.dataset.xr));
@@ -3798,21 +3799,21 @@ V.prodlist = (el) => {
   const chip = (k, l) => `<button class="btn sm ${fl === k ? "p" : ""}" data-pf="${k}">${l}</button>`;
   const usedC = RCATS.filter((c) => base.some((b) => catOf(b) === c[0]));
   const canK = (can("prod") || isAdmin()) && ul.includes("kitchen");
-  el.innerHTML = head("🍱 " + T3("منتجات المطبخ", "Kitchen products", "Mutfak ürünleri"), T3("كل دفعة إنتاج: الكمية، تاريخ الإنتاج، تاريخ التوريد، الصلاحية وسعر التوريد. حدّد دفعات من المطبخ وانقلها للكافيه.", "Every production batch: quantity, production date, supply date, expiry and transfer price. Select kitchen batches to move them to the café.", "Her üretim partisi. Mutfaktaki partileri seçip kafeye taşıyın.")) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">${chip("all", T3("الكل", "All", "Tümü"))}${ul.includes("kitchen") ? chip("kitchen", "🍳 " + T3("في المطبخ", "In the kitchen", "Mutfakta")) : ""}${ul.includes("cafe") ? ZONES.map((z) => chip(z[0], "☕ " + zoneName(z[0]))).join("") : ""}<span class="sp"></span><b>${T3("القيمة بسعر التوريد", "Value at transfer price", "Transfer fiyatıyla değer")}: ${f2(tot)}</b></div>
+  el.innerHTML = head("🍱 " + T3("منتجات المطبخ", "Kitchen products", "Mutfak ürünleri"), T3("كل دفعة إنتاج: الكمية، تاريخ الإنتاج، تاريخ التوريد، الصلاحية وسعر التوريد. حدّد دفعات من المطبخ وانقلها للكافيه.", "Every production batch: quantity, production date, supply date, expiry and transfer price. Select kitchen batches to move them to the café.", "Her üretim partisi. Mutfaktaki partileri seçip kafeye taşıyın.")) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:6px">${chip("all", T3("الكل", "All", "Tümü"))}${ul.includes("kitchen") ? chip("kitchen", "🍳 " + T3("في المطبخ", "In the kitchen", "Mutfakta")) : ""}${ul.includes("cafe") ? ZONES.map((z) => chip(z[0], "☕ " + zoneName(z[0]))).join("") : ""}<span class="sp"></span>${canPrice() ? `<b>${T3("القيمة بسعر التوريد", "Value at transfer price", "Transfer fiyatıyla değer")}: ${f2(tot)}</b>` : ""}</div>
    ${usedC.length > 1 ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm ${!fc ? "p" : ""}" data-pc="">${T3("كل الأنواع", "All types", "Tüm türler")}</button>${usedC.map((c) => `<button class="btn sm ${fc === c[0] ? "p" : ""}" data-pc="${c[0]}">${c[1]} ${rcatName(c[0])}</button>`).join("")}</div>` : ""}
    ${canK ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn p" id="pl_mv" ${nSel ? "" : "disabled"}>🚚 ${T3("نقل المحدد للكافيه", "Move selected to the café", "Seçilenleri kafeye taşı")} (${nSel})</button>${can("prod") ? `<button class="btn" id="pl_pr">🍳 ${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</button>` : ""}</div>` : ""}</div>
-  <div class="card"><div class="scroll"><table class="stack"><thead><tr>${canK ? "<th></th>" : ""}<th>${T3("المنتج", "Product", "Ürün")}</th><th>${T3("المكان", "Place", "Yer")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th><th>${T3("تاريخ الإنتاج", "Made on", "Üretim")}</th><th>${T3("تاريخ التوريد", "Supplied on", "Sevk")}</th><th>${T3("الصلاحية", "Expires", "SKT")}</th><th class="n">${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}</th><th class="n">${T3("القيمة", "Value", "Değer")}</th><th></th></tr></thead><tbody>
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr>${canK ? "<th></th>" : ""}<th>${T3("المنتج", "Product", "Ürün")}</th><th>${T3("المكان", "Place", "Yer")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th><th>${T3("تاريخ الإنتاج", "Made on", "Üretim")}</th><th>${T3("تاريخ التوريد", "Supplied on", "Sevk")}</th><th>${T3("الصلاحية", "Expires", "SKT")}</th>${canPrice() ? `<th class="n">${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}</th><th class="n">${T3("القيمة", "Value", "Değer")}</th>` : ""}<th></th></tr></thead><tbody>
   ${bs.map((b) => {
     const m2 = get("materials", b.mid) || {}, r = recipeOfP(b.mid);
     const dd = b.exp ? dayDiff(b.exp) : null;
     const ec = dd == null ? "" : dd < 0 ? "t-r" : dd <= 1 ? "t-m" : "t-g";
     const inK = (b.loc || "cafe") === "kitchen";
     return `<tr>${canK ? `<td>${inK ? `<input type="checkbox" data-sel="${b.id}" ${sel[b.id] ? "checked" : ""} style="min-height:auto;width:20px;height:20px">` : ""}</td>` : ""}<td data-l="${T3("المنتج", "Product", "Ürün")}">${r ? rIcon(r) + " " : ""}<b>${esc(mName(m2))}</b>${b.lot ? ` <small class="sub">${esc(b.lot)}</small>` : ""}</td>
-     <td data-l="${T3("المكان", "Place", "Yer")}">${inK ? place(b) : zoneSel(`data-zn="${b.id}"`, b.zone || "store")}</td><td class="n" data-l="${T3("الكمية", "Qty", "Miktar")}"><b>${fmt(b.qty)}</b></td>
+     <td data-l="${T3("المكان", "Place", "Yer")}">${inK || !(canK || can("xfer")) ? place(b) : zoneSel(`data-zn="${b.id}"`, b.zone || "store")}</td><td class="n" data-l="${T3("الكمية", "Qty", "Miktar")}"><b>${fmt(b.qty)}</b></td>
      <td data-l="${T3("تاريخ الإنتاج", "Made on", "Üretim")}">${esc(b.pd || (inK ? b.rec : "") || "—")}</td><td data-l="${T3("تاريخ التوريد", "Supplied on", "Sevk")}">${inK ? `<span class="sub">${T3("لم يُورَّد", "not yet", "henüz değil")}</span>` : esc(b.sd || b.rec || "—")}</td>
      <td data-l="${T3("الصلاحية", "Expires", "SKT")}">${b.exp ? `<span class="tag ${ec}">${esc(b.exp)}${dd != null ? ` · ${dd < 0 ? T3("منتهي", "expired", "geçti") : dd === 0 ? T3("اليوم", "today", "bugün") : dd + " " + T3("يوم", "d", "g")}` : ""}</span>` : "—"}</td>
-     <td class="n" data-l="${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}">${f2(tpOfB(b))}</td><td class="n" data-l="${T3("القيمة", "Value", "Değer")}">${f2(b.qty * tpOfB(b))}</td>
-     <td style="white-space:nowrap"><button class="btn sm" data-be="${b.id}" title="${T3("تعديل", "Edit", "Düzenle")}">✏️</button>${inK && canK ? ` <button class="btn sm d" data-bc="${b.id}" title="${T3("إلغاء الإنتاج", "Cancel production", "Üretimi iptal")}">🗑️</button>` : ""}</td></tr>`;
+     ${canPrice() ? `<td class="n" data-l="${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}">${f2(tpOfB(b))}</td><td class="n" data-l="${T3("القيمة", "Value", "Değer")}">${f2(b.qty * tpOfB(b))}</td>` : ""}
+     <td style="white-space:nowrap">${canK || can("xfer") && !inK ? `<button class="btn sm" data-be="${b.id}" title="${T3("تعديل", "Edit", "Düzenle")}">✏️</button>` : ""}${inK && canK ? ` <button class="btn sm d" data-bc="${b.id}" title="${T3("إلغاء الإنتاج", "Cancel production", "Üretimi iptal")}">🗑️</button>` : ""}</td></tr>`;
   }).join("") || `<tr><td colspan="10" class="sub">${t("empty")}</td></tr>`}</tbody></table></div>
   <p class="sub" style="margin-top:8px">${T3("الصلاحية = تاريخ الإنتاج + أيام صلاحية الوصفة (3 أيام افتراضياً). عند الاستلام في الكافيه يُسجَّل تاريخ التوريد كتاريخ دخول. 🗑️ يلغي دفعة لم تُنقل بعد ويعيد مكوناتها للمخزن.", "Expiry = production date + the recipe’s shelf life (3 days by default). At the café the supply date is the entry date. 🗑️ cancels a batch not yet moved and returns its ingredients to stock.", "SKT = üretim + raf ömrü. 🗑️ henüz taşınmamış partiyi iptal eder.")}</p></div>`;
   el.querySelectorAll("[data-pf]").forEach((b) => b.onclick = () => {
@@ -3906,12 +3907,12 @@ function moveToCafe(ids) {
   if (!bs.length) return;
   const canCafe = userLocs(user).includes("cafe");
   modal(`<h2>🚚 ${T3("نقل إلى الكافيه", "Move to the café", "Kafeye taşı")}</h2>
-   <table><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th><th>${T3("إلى", "To", "Nereye")}</th><th class="n">${T3("سعر التوريد", "Transfer price", "Transfer fiyatı")}</th></tr></thead><tbody>
+   <table><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("الكمية", "Qty", "Miktar")}</th><th>${T3("إلى", "To", "Nereye")}</th><th class="n">${canPrice() ? T3("سعر التوريد", "Transfer price", "Transfer fiyatı") : ""}</th></tr></thead><tbody>
    ${bs.map((b) => {
     const m2 = get("materials", b.mid) || {};
-    return `<tr><td>${esc(mName(m2))}<br><small class="sub">${T3("إنتاج", "made", "üretim")} ${esc(b.pd || b.rec || "")} · ${T3("صلاحية", "exp", "SKT")} ${esc(b.exp || "—")}</small></td><td class="n"><input data-mq="${b.id}" data-p="${tpOfB(b)}" type="number" step="any" min="0" max="${b.qty}" value="${b.qty}" style="width:80px"></td><td>${zoneSel(`data-mz="${b.id}"`, zoneDef(b.mid))}</td><td class="n">${f2(tpOfB(b))}</td></tr>`;
+    return `<tr><td>${esc(mName(m2))}<br><small class="sub">${T3("إنتاج", "made", "üretim")} ${esc(b.pd || b.rec || "")} · ${T3("صلاحية", "exp", "SKT")} ${esc(b.exp || "—")}</small></td><td class="n"><input data-mq="${b.id}" data-p="${tpOfB(b)}" type="number" step="any" min="0" max="${b.qty}" value="${b.qty}" style="width:80px"></td><td>${zoneSel(`data-mz="${b.id}"`, zoneDef(b.mid))}</td><td class="n">${canPrice() ? f2(tpOfB(b)) : ""}</td></tr>`;
   }).join("")}</tbody></table>
-   <p style="margin:8px 0"><b>${T3("القيمة", "Value", "Değer")}: <span id="mv_t"></span></b></p>
+   <p style="margin:8px 0;${canPrice() ? "" : "display:none"}"><b>${T3("القيمة", "Value", "Değer")}: <span id="mv_t"></span></b></p>
    ${canCafe ? `<label class="row" style="color:var(--ink)"><input type="checkbox" id="mv_now" checked style="min-height:auto"> ${T3("استلام فوري في الكافيه (أنا من ينقلها ويستلمها)", "Receive at the café now (I move and receive it)", "Kafede hemen teslim al")}</label>` : `<p class="sub">${T3("تصل للكافيه كإرسالية بالطريق، ويؤكدها موظف الكافيه.", "It arrives as an in-transit dispatch; café staff confirm it.", "Kafe personeli onaylar.")}</p>`}
    <div class="row" style="margin-top:10px"><button class="btn p" id="mv_ok">${T3("نقل", "Move", "Taşı")}</button><span class="sp"></span><button class="btn" id="mv_x">${t("cancel")}</button></div>`, (o) => {
     const tt = () => {
@@ -3972,7 +3973,7 @@ function xferFinish(x, got, zones) {
 }
 const mVal = (x) => num(x.qty) * (num(x.uc) || num(x.price) || matCost(x.mid));
 V.kpl = (el) => {
-  if (!(can("prod") || isAdmin())) return V.home(el);
+  if (!canPrice()) return V.home(el);
   const st = vstate, K = "kitchen";
   const mvK = list("moves").filter((x) => (x.loc || "cafe") === K);
   const invK = list("invoices").filter((v) => (v.loc || "cafe") === K);
