@@ -338,7 +338,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='4.5.0';
+const APPV='4.5.1';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -950,7 +950,8 @@ const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>r
 const aiCats=()=>[...new Set([...(S().cats||DEF_CATS),...ACATS.map(a=>a[0]).filter(c=>c!=='__skip')])];
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
 const isXml=f=>/xml/.test(f.type||'')||/\.xml$/i.test(f.name||'');
-const invItemsAI=()=>list('materials').map(m=>({id:m.id,name:m.name,unit:m.unit,cat:m.cat}));
+const buyable=()=>list('materials').filter(m=>m.cat!=='Kitchen – products'&&!list('recipes').some(r=>r.pid===m.id));
+const invItemsAI=()=>buyable().map(m=>({id:m.id,name:m.name,unit:m.unit,cat:m.cat}));
 const invMapsAI=()=>list('maps').filter(x=>x.mid&&x.mid!=='__skip').slice(-400).map(x=>({sup:x.sup,name:x.name,mid:x.mid,per:x.per}));
 async function aiCall(body){if(!aiOn())throw new Error(t('aiOff'));
   const {data,error}=await cloud.functions.invoke('read-label',{body});
@@ -969,7 +970,7 @@ function parseUBL(txt){const d=new DOMParser().parseFromString(txt,'application/
     return{name:tx(path(l,'Item','Name')),code:tx(path(l,'Item','SellersItemIdentification','ID'))||null,qty:nm(q),unit:UBLU[q?.getAttribute('unitCode')]||q?.getAttribute('unitCode')||'',price:nm(path(l,'Price','PriceAmount')),disc:ac?Math.round(nm(kid(ac,'MultiplierFactorNumeric'))*10000)/100:0,vatRate:nm(path(l,'TaxTotal','TaxSubtotal','Percent')),net:nm(kid(l,'LineExtensionAmount')),mid:null,per:1}});
   const mt=kid(R,'LegalMonetaryTotal');
   return{supplier:sup,taxId:taxId||null,no:tx(kid(R,'ID')),date:tx(kid(R,'IssueDate'))||null,currency:tx(kid(R,'DocumentCurrencyCode'))||'TRY',net:nm(kid(mt,'TaxExclusiveAmount')),vat:nm(path(R,'TaxTotal','TaxAmount')),total:nm(kid(mt,'PayableAmount'))||nm(kid(mt,'TaxInclusiveAmount')),lines}}
-function applyMaps(data){const sup=data.supplier||'';(data.lines||[]).forEach(l=>{const mp=get('maps',mapKey(sup,l.name));if(mp&&(mp.mid==='__skip'||get('materials',mp.mid))){l.mid=mp.mid;l.per=num(mp.per)||1;l.conf='high';l.known=1}});return data}
+function applyMaps(data){const sup=data.supplier||'';(data.lines||[]).forEach(l=>{const mp=get('maps',mapKey(sup,l.name));if(mp&&(mp.mid==='__skip'||(get('materials',mp.mid)&&!isProdMat(mp.mid)))){l.mid=mp.mid;l.per=num(mp.per)||1;l.conf='high';l.known=1}});return data}
 const KCAT='Kitchen – raw materials';
 function ensureKitchenCat(){const st=DB.settings.main;if(!st||!isAdmin())return;const cs=st.cats||DEF_CATS;const add=[KCAT,'Kitchen – products'].filter(c=>!cs.includes(c));if(add.length){st.cats=[...cs,...add];put('settings',st)}}
 const kitchenDest=()=>{const ds=(S().dests||'').split(',').map(x=>x.trim()).filter(Boolean);return ds.find(d=>/kitchen|mutfak|مطبخ/i.test(d))||'Kitchen'};
@@ -989,13 +990,14 @@ function invStart(){ensureKitchenCat();
     o.querySelector('#iv_go').onclick=async()=>{const b=o.querySelector('#iv_go');b.disabled=true;b.textContent=T3('جارٍ القراءة… (حتى دقيقة)','Reading… (up to a minute)','Okunuyor… (bir dakikaya kadar)');
       try{let data,src;const xml=files.find(isXml);
         if(xml){data=parseUBL(await xml.text());src='xml';
-          if(data.lines.length&&aiOn()){try{const r=await aiCall({mode:'lines',items:invItemsAI(),maps:invMapsAI(),cats:aiCats(),lines:data.lines.map((l,i)=>({i,name:l.name,code:l.code,qty:l.qty,unit:l.unit}))});(r.lines||[]).forEach(x=>{const l=data.lines[x.i];if(l){l.mid=x.mid||null;l.per=num(x.per)||1;l.conf=x.conf;l.cat=x.cat||null}})}catch{}}}
+          if(data.lines.length&&aiOn()){try{const r=await aiCall({mode:'lines',items:invItemsAI(),maps:invMapsAI(),cats:aiCats(),lines:data.lines.map((l,i)=>({i,name:l.name,code:l.code,qty:l.qty,unit:l.unit}))});(r.lines||[]).forEach(x=>{const l=data.lines[x.i];if(l){l.mid=x.mid&&!isProdMat(x.mid)?x.mid:null;l.per=num(x.per)||1;l.conf=x.conf;l.cat=x.cat||null}})}catch{}}}
         else{data=await aiInvoice(files);src='ai'}
         invReview(applyMaps(data),files,src)}catch(err){toast(err.message||t('aiFail'));b.disabled=false;b.textContent=T3('اقرأ الفاتورة','Read the invoice','Faturayı oku')}}});
 }
 function invReview(data,files,src){
-  const cats=S().cats||DEF_CATS;const ms=list('materials').sort(byCat);
+  const cats=S().cats||DEF_CATS;const ms=buyable().sort(byCat);
   const lines=(data.lines||[]).map(l=>({...l,qty:num(l.qty),price:num(l.price),net:num(l.net)||num(l.qty)*num(l.price)*(1-num(l.disc)/100),per:num(l.per)||1}));
+  lines.forEach(l=>{if(l.mid&&l.mid!=='__skip'&&l.mid!=='__new'&&l.mid!=='__later'&&isProdMat(l.mid)){l.mid=null;l.conf='low'}});
   lines.forEach(l=>{if(l.mid||!l.name||l.autoDone)return;l.autoDone=1;const a=autoCat(l.name,l.unit,l.cat);if(a.skip){l.mid='__skip';return}
     const ex=list('materials').find(m=>trN(m.name)===trN(a.name));if(ex){l.mid=ex.id;return}l.mid='__new';l.auto=a});
   const UL=userLocs(user),both=UL.includes('cafe')&&UL.includes('kitchen');const defLoc=data.hloc||(UL.includes(curLoc)?curLoc:UL[0]);
@@ -1127,6 +1129,7 @@ const isPend=l=>!l.mid;
 const lLoc=(v,l)=>(l&&l.loc)||v.loc||'cafe';
 const invShare=(v,loc)=>{const ls=v.lines&&v.lines.length?v.lines:null;if(!ls)return (v.loc||'cafe')===loc?num(v.net):0;return ls.filter(l=>lLoc(v,l)===loc).reduce((a,l)=>a+num(l.net),0)};
 const invLocs=v=>{const ls=v.lines&&v.lines.length?v.lines:[];const set=new Set(ls.map(l=>lLoc(v,l)));if(!set.size)set.add(v.loc||'cafe');return[...set]};
+const isProdMat=mid=>{const m=get('materials',mid);return !!m&&(m.cat==='Kitchen – products'||list('recipes').some(r=>r.pid===mid))};
 const homeOf=(sup,name,mid,def)=>{const mp=get('maps',mapKey(sup,name));if(mp&&mp.loc)return mp.loc;const m=mid&&get('materials',mid);return(m&&m.home)||def};
 const nPend=v=>(v.lines||[]).filter(isPend).length;
 V.invoices=el=>{if(!can('inv'))return V.home(el);
@@ -1188,7 +1191,7 @@ V.invoices=el=>{if(!can('inv'))return V.home(el);
   el.querySelectorAll('td.ec').forEach(td=>td.onclick=()=>{if(td.querySelector('input,select'))return;
     const {id,f,t:ty}=td.dataset,i=td.dataset.i===''?null:+td.dataset.i,v=get('invoices',id);if(!v)return;
     const l=i!==null?invLines(v)[i]:null;let cur;
-    if(f==='mid'){const ms=list('materials').sort(byCat);const A=autoCat(l.name,l.unit,l.cat);td.innerHTML=`<select style="min-width:180px">${isPend(l)?`<option value="" selected>⏳ ${T3('اختر…','choose…','seçin…')}</option>`:''}${A.skip?'':`<option value="__new">🤖 + ${T3('صنف جديد','new item','yeni kalem')}: ${esc(A.name)} · ${esc(catName(A.cat))}</option>`}<option value="__skip" ${l.mid==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>${matOpts(ms,l.mid)}</select>`;cur=l.mid||''}
+    if(f==='mid'){const ms=buyable().sort(byCat);const A=autoCat(l.name,l.unit,l.cat);td.innerHTML=`<select style="min-width:180px">${isPend(l)?`<option value="" selected>⏳ ${T3('اختر…','choose…','seçin…')}</option>`:''}${A.skip?'':`<option value="__new">🤖 + ${T3('صنف جديد','new item','yeni kalem')}: ${esc(A.name)} · ${esc(catName(A.cat))}</option>`}<option value="__skip" ${l.mid==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>${matOpts(ms,l.mid)}</select>`;cur=l.mid||''}
     else{cur=l?(f==='sq'?Math.round(num(l.qty)*(num(l.per)||1)*1000)/1000:l[f]):v[f];if(ty==='number')cur=Math.round(num(cur)*1e4)/1e4;
       td.innerHTML=`<input type="${ty}" ${ty==='number'?'step="any" inputmode="decimal"':''} value="${esc(cur??'')}" style="min-width:${ty==='text'?140:90}px;min-height:36px;padding:4px 6px">`}
     const x=td.querySelector('input,select');x.focus();x.select&&x.select();let done=0;
@@ -1215,7 +1218,7 @@ function invSaveLines(v,orig,lines,hdr){const err=invApply(v,orig,lines);if(err)
   v.lines.forEach(l=>l.name&&l.mid&&put('maps',{id:mapKey(v.supplier,l.name),sup:v.supplier,name:l.name,mid:l.mid,per:l.per}));
   put('invoices',v);return null}
 function invEdit(id){const v=get('invoices',id);if(!v)return;
-  const ms=list('materials').sort(byCat);let lines=invLines(v).map(l=>({...l}));const orig=lines.map(l=>({...l}));
+  const ms=buyable().sort(byCat);let lines=invLines(v).map(l=>({...l}));const orig=lines.map(l=>({...l}));
   const opt=sel=>`<option value="" ${sel===''?'selected':''}>⏳ ${T3('أصنّفه لاحقاً','Classify later','Sonra sınıflandır')}</option><option value="__skip" ${sel==='__skip'?'selected':''}>${T3('ليس صنف مخزون','Not a stock item','Stok kalemi değil')}</option>`+matOpts(ms,sel);
   const UL=userLocs(user),both=UL.includes('cafe')&&UL.includes('kitchen');
   const rowH=(l,i)=>`<div class="brow" data-i="${i}"><div class="bhd"><b>${i+1}.</b><input class="e_name" value="${esc(l.name)}" style="flex:1;margin:0 8px">${both?`<select class="e_loc" style="width:auto;min-height:34px;margin-inline-end:6px"><option value="cafe" ${lLoc(v,l)==='cafe'?'selected':''}>☕ ${esc(locName('cafe'))}</option><option value="kitchen" ${lLoc(v,l)==='kitchen'?'selected':''}>🍳 ${esc(locName('kitchen'))}</option></select>`:''}<button type="button" class="btn sm d" data-del="${i}">✕</button></div>

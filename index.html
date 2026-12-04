@@ -876,7 +876,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "4.5.0";
+const APPV = "4.5.1";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -2316,7 +2316,8 @@ const fileB64 = (f) => new Promise((res, rej) => {
 const aiCats = () => [.../* @__PURE__ */ new Set([...S().cats || DEF_CATS, ...ACATS.map((a) => a[0]).filter((c) => c !== "__skip")])];
 const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
 const isXml = (f) => /xml/.test(f.type || "") || /\.xml$/i.test(f.name || "");
-const invItemsAI = () => list("materials").map((m2) => ({ id: m2.id, name: m2.name, unit: m2.unit, cat: m2.cat }));
+const buyable = () => list("materials").filter((m2) => m2.cat !== "Kitchen – products" && !list("recipes").some((r) => r.pid === m2.id));
+const invItemsAI = () => buyable().map((m2) => ({ id: m2.id, name: m2.name, unit: m2.unit, cat: m2.cat }));
 const invMapsAI = () => list("maps").filter((x) => x.mid && x.mid !== "__skip").slice(-400).map((x) => ({ sup: x.sup, name: x.name, mid: x.mid, per: x.per }));
 async function aiCall(body) {
   var _a;
@@ -2382,7 +2383,7 @@ function applyMaps(data) {
   const sup = data.supplier || "";
   (data.lines || []).forEach((l) => {
     const mp = get("maps", mapKey(sup, l.name));
-    if (mp && (mp.mid === "__skip" || get("materials", mp.mid))) {
+    if (mp && (mp.mid === "__skip" || get("materials", mp.mid) && !isProdMat(mp.mid))) {
       l.mid = mp.mid;
       l.per = num(mp.per) || 1;
       l.conf = "high";
@@ -2449,7 +2450,7 @@ function invStart() {
               (r.lines || []).forEach((x) => {
                 const l = data.lines[x.i];
                 if (l) {
-                  l.mid = x.mid || null;
+                  l.mid = x.mid && !isProdMat(x.mid) ? x.mid : null;
                   l.per = num(x.per) || 1;
                   l.conf = x.conf;
                   l.cat = x.cat || null;
@@ -2473,8 +2474,14 @@ function invStart() {
 }
 function invReview(data, files, src) {
   const cats = S().cats || DEF_CATS;
-  const ms = list("materials").sort(byCat);
+  const ms = buyable().sort(byCat);
   const lines = (data.lines || []).map((l) => __spreadProps(__spreadValues({}, l), { qty: num(l.qty), price: num(l.price), net: num(l.net) || num(l.qty) * num(l.price) * (1 - num(l.disc) / 100), per: num(l.per) || 1 }));
+  lines.forEach((l) => {
+    if (l.mid && l.mid !== "__skip" && l.mid !== "__new" && l.mid !== "__later" && isProdMat(l.mid)) {
+      l.mid = null;
+      l.conf = "low";
+    }
+  });
   lines.forEach((l) => {
     if (l.mid || !l.name || l.autoDone) return;
     l.autoDone = 1;
@@ -2911,6 +2918,10 @@ const invLocs = (v) => {
   if (!set.size) set.add(v.loc || "cafe");
   return [...set];
 };
+const isProdMat = (mid) => {
+  const m2 = get("materials", mid);
+  return !!m2 && (m2.cat === "Kitchen – products" || list("recipes").some((r) => r.pid === mid));
+};
 const homeOf = (sup, name, mid, def) => {
   const mp = get("maps", mapKey(sup, name));
   if (mp && mp.loc) return mp.loc;
@@ -3041,7 +3052,7 @@ V.invoices = (el) => {
     const l = i !== null ? invLines(v)[i] : null;
     let cur;
     if (f === "mid") {
-      const ms = list("materials").sort(byCat);
+      const ms = buyable().sort(byCat);
       const A = autoCat(l.name, l.unit, l.cat);
       td.innerHTML = `<select style="min-width:180px">${isPend(l) ? `<option value="" selected>⏳ ${T3("اختر…", "choose…", "seçin…")}</option>` : ""}${A.skip ? "" : `<option value="__new">🤖 + ${T3("صنف جديد", "new item", "yeni kalem")}: ${esc(A.name)} · ${esc(catName(A.cat))}</option>`}<option value="__skip" ${l.mid === "__skip" ? "selected" : ""}>${T3("ليس صنف مخزون", "Not a stock item", "Stok kalemi değil")}</option>${matOpts(ms, l.mid)}</select>`;
       cur = l.mid || "";
@@ -3152,7 +3163,7 @@ function invSaveLines(v, orig, lines, hdr) {
 function invEdit(id) {
   const v = get("invoices", id);
   if (!v) return;
-  const ms = list("materials").sort(byCat);
+  const ms = buyable().sort(byCat);
   let lines = invLines(v).map((l) => __spreadValues({}, l));
   const orig = lines.map((l) => __spreadValues({}, l));
   const opt = (sel) => `<option value="" ${sel === "" ? "selected" : ""}>⏳ ${T3("أصنّفه لاحقاً", "Classify later", "Sonra sınıflandır")}</option><option value="__skip" ${sel === "__skip" ? "selected" : ""}>${T3("ليس صنف مخزون", "Not a stock item", "Stok kalemi değil")}</option>` + matOpts(ms, sel);
