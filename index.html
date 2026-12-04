@@ -877,7 +877,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.0.2";
+const APPV = "5.1.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -3432,6 +3432,75 @@ function recipeMargin(r) {
   const low = pm === "mk" ? markup != null && markup < num((_c = r.mk) != null ? _c : 60) : margin != null && margin < num(r.target || 60);
   return { net, margin, markup, suggested, pm, low, tp, cwU: cwv, coU: cov, cc: c, T };
 }
+const bPrice = (bid) => {
+  const mv = list("moves").find((x) => PLUS.includes(x.type) && x.type !== "prod" && (x.parts || []).some((p) => p[0] === bid) && num(x.price) > 0);
+  return mv ? num(mv.price) : 0;
+};
+const useVal = (m2) => (m2.parts || []).reduce((a, [bid, q]) => a + q * (bPrice(bid) || num(m2.uc) || matCost(m2.mid)), 0) || num(m2.qty) * (num(m2.uc) || matCost(m2.mid));
+function prodActual(r, uses, qty) {
+  const mats = uses.reduce((a, m2) => a + useVal(m2), 0);
+  const n = num(qty) / (num(r.yield) || 1);
+  const free = (r.lines || []).filter(isX).reduce((a, l) => a + lineCost(l), 0) * n;
+  const unit = qty > 0 ? (mats + free) / qty : 0;
+  const kc = unit * (1 + num(r.waste) / 100) * (1 + num(r.op) / 100);
+  const tp = num(r.tpFix) > 0 ? num(r.tpFix) : kc * (1 + rv(r, "kp") / 100);
+  return { mats, free, unit, kc, tp: Math.round(tp * 100) / 100 };
+}
+function prodActualById(pid) {
+  const P = get("prods", pid);
+  const r = P && get("recipes", P.rid);
+  if (!r) return null;
+  return prodActual(r, list("moves").filter((m2) => m2.prod === pid && m2.type === "use"), num(P.qty));
+}
+function repriceProd(pid) {
+  const A = prodActualById(pid);
+  if (!A) return null;
+  const P = get("prods", pid);
+  P.tp = A.tp;
+  P.unit = Math.round(A.unit * 100) / 100;
+  put("prods", P);
+  const pm = list("moves").find((m2) => m2.prod === pid && m2.type === "prod");
+  if (!pm) return A;
+  const kb = new Set((pm.parts || []).map((p) => p[0]));
+  kb.forEach((id) => {
+    const b = DB.batches[id];
+    if (b) {
+      b.tp = A.tp;
+      put("batches", b);
+    }
+  });
+  list("moves").filter((m2) => m2.type === "xout" && (m2.parts || []).some((p) => kb.has(p[0]))).forEach((xo) => {
+    xo.price = A.tp;
+    xo.uc = A.tp;
+    put("moves", xo);
+    const x = get("xfers", xo.xfer);
+    if (!x) return;
+    x.lines.forEach((l) => {
+      if (l.mid === pm.mid) l.cost = A.tp;
+    });
+    x.value = Math.round(x.lines.reduce((a, l) => a + l.qty * num(l.cost), 0) * 100) / 100;
+    put("xfers", x);
+    list("moves").filter((m2) => m2.xfer === x.id && m2.type === "xin" && m2.mid === pm.mid).forEach((xi) => {
+      xi.price = A.tp;
+      xi.uc = A.tp;
+      put("moves", xi);
+      (xi.parts || []).forEach(([bid]) => {
+        const b = DB.batches[bid];
+        if (b) {
+          b.tp = A.tp;
+          put("batches", b);
+        }
+      });
+    });
+  });
+  return A;
+}
+const lastActual = (r) => {
+  const P = list("prods").filter((p) => p.rid === r.id).sort((a, b) => String(b.date).localeCompare(a.date) || (b._u || 0) - (a._u || 0))[0];
+  if (!P) return null;
+  const A = prodActualById(P.id);
+  return A ? __spreadProps(__spreadValues({}, A), { date: P.date, qty: P.qty }) : null;
+};
 const recipeOfP = (pid) => list("recipes").find((r) => r.pid === pid);
 const RCATS = [["salad", "🥗", "سلطات", "Salads", "Salatalar"], ["sandwich", "🥪", "ساندويشات", "Sandwiches", "Sandviçler"], ["juice", "🧃", "عصائر", "Juices", "Meyve suları"], ["drink", "🥤", "مشروبات", "Drinks", "İçecekler"], ["dessert", "🍰", "حلويات", "Desserts", "Tatlılar"], ["bakery", "🥐", "مخبوزات", "Bakery", "Unlu mamuller"], ["meal", "🍲", "أطباق", "Meals", "Yemekler"], ["breakfast", "🍳", "فطور", "Breakfast", "Kahvaltı"], ["other", "📦", "أخرى", "Other", "Diğer"]];
 const rcat = (k) => RCATS.find((c) => c[0] === k) || RCATS[RCATS.length - 1];
@@ -3455,7 +3524,10 @@ V.recipes = (el) => {
     const mg = recipeMargin(r);
     const noc = (r.lines || []).some((l) => !lineUP(l));
     return `<div class="rcard" data-rc="${r.id}">${rPic(r)}<b>${esc(r.name)}</b>
-     ${canPrice() ? `<div class="rl"><span>${T3("توريد", "Transfer", "Transfer")}</span><b>${f2(mg.tp)}</b></div>
+     ${canPrice() ? `<div class="rl"><span>${T3("توريد متوقع", "Transfer (expected)", "Transfer (beklenen)")}</span><b>${f2(mg.tp)}</b></div>${(() => {
+      const A = lastActual(r);
+      return A ? `<div class="rl"><span>${T3("آخر توريد فعلي", "Last actual", "Son gerçek")}</span><b>${f2(A.tp)}</b></div>` : "";
+    })()}
      <div class="rl"><span>${T3("المنيو", "Menu", "Menü")}</span><b>${r.price ? "₺" + fmt(num(r.price)) : "—"}</b></div>` : ""}
      ${canPrice() && mg.markup != null ? `<span class="tag ${mg.low ? "t-r" : "t-g"}">${T3("ربح الكافيه", "Café profit", "Kafe kârı")} ${mg.markup.toFixed(0)}%</span>` : ""}${canPrice() && noc ? `<span class="tag t-r">${T3("مادة بلا سعر", "no cost", "fiyatsız")}</span>` : ""}</div>`;
   }).join("") || `<div class="card sub">${t("empty")}</div>`}</div>`;
@@ -3502,7 +3574,11 @@ function recipeView(id) {
     ${row("🍳 " + T3("مواد", "Materials", "Malzeme"), f2(T.matU))}${row("+ " + T3("هدر المطبخ", "Kitchen waste", "Mutfak firesi") + ` ${fmt(num(r.waste))}%`, f2(T.wasteU))}${row("+ " + T3("تشغيل المطبخ (كهرباء، مياه، غاز، نثريات)", "Kitchen running costs (power, water, gas, sundries)", "Mutfak işletme") + ` ${fmt(num(r.op))}%`, f2(T.opU))}
     ${row("= " + T3("تكلفة المطبخ", "Kitchen cost", "Mutfak maliyeti"), f2(T.unit), 1)}
     ${row("+ " + T3("ربح المطبخ / عامل أمان", "Kitchen margin / safety", "Mutfak marjı / güvenlik") + ` ${fmt(rv(r, "kp"))}%`, T.fixed ? `<span class="sub">${T3("سعر ثابت", "fixed price", "sabit fiyat")}</span>` : f2(T.kpU))}
-    ${row("🚚 " + T3("سعر التوريد للكافيه", "Transfer price to the café", "Kafeye transfer fiyatı"), f2(mg.tp), 1, "hl")}
+    ${row("🚚 " + T3("سعر التوريد المتوقع (بآخر أسعار المواد)", "Expected transfer price (latest item prices)", "Beklenen transfer fiyatı"), f2(mg.tp), 1, "hl")}
+    ${(() => {
+    const A = lastActual(r);
+    return A ? row("🧾 " + T3(`سعر التوريد الفعلي — آخر إنتاج ${A.date} (${fmt(A.qty)} قطعة، من المسحوب فعلاً من المخزن)`, `Actual transfer price — last run ${A.date} (${fmt(A.qty)} pcs, from what was actually withdrawn)`, `Gerçek transfer fiyatı — ${A.date}`), f2(A.tp), 1, "hl") : "";
+  })()}
     ${row("+ " + T3("هدر الكافيه", "Café waste", "Kafe firesi") + ` ${fmt(rv(r, "cw"))}%`, f2(mg.cwU))}${row("+ " + T3("تشغيل الكافيه", "Café running costs", "Kafe işletme") + ` ${fmt(rv(r, "co"))}%`, f2(mg.coU))}
     ${row("= " + T3("تكلفة الكافيه", "Café cost", "Kafe maliyeti"), f2(mg.cc), 1)}
     ${row("☕ " + T3("السعر المقترح للمنيو (مع KDV)", "Suggested menu price (incl. VAT)", "Önerilen menü fiyatı (KDV dahil)") + ` · ${mg.pm === "mk" ? T3("ربح", "profit", "kâr") + " " + fmt(num((_a = r.mk) != null ? _a : 60)) + "%" : T3("هامش", "margin", "marj") + " " + fmt(num(r.target || 60)) + "%"}`, "₺" + fmt(Math.ceil(mg.suggested)), 1)}
@@ -3770,25 +3846,31 @@ function prodForm(rid, loc0) {
           ids.forEach((i) => useUndo(i));
           return toast(err);
         }
+        const A = prodActual(r, ids.map((i) => get("moves", i)).filter(Boolean), qty);
         {
           const mv = get("moves", applyMove.last);
-          if (mv) mv.parts.forEach(([bid]) => {
-            const b = DB.batches[bid];
-            if (b) {
-              b.pd = todayStr();
-              b.rid = r.id;
-              b.tp = Math.round(recipeTP(r).tp * 100) / 100;
-              if (K === "cafe") b.zone = r.zone || zoneDef(r.pid);
-              put("batches", b);
-            }
-          });
+          if (mv) {
+            mv.price = Math.round(A.kc * 100) / 100;
+            mv.uc = mv.price;
+            put("moves", mv);
+            mv.parts.forEach(([bid]) => {
+              const b = DB.batches[bid];
+              if (b) {
+                b.pd = todayStr();
+                b.rid = r.id;
+                b.tp = A.tp;
+                if (K === "cafe") b.zone = r.zone || zoneDef(r.pid);
+                put("batches", b);
+              }
+            });
+          }
         }
         const p = get("materials", r.pid);
         if (p) {
-          p.cost = Math.round(recipeTP(r).tp * 100) / 100;
+          p.cost = A.tp;
           put("materials", p);
         }
-        put("prods", { id: pid, date: todayStr(), rid: r.id, name: r.name, n, qty, cost: Math.round(c.tot * n * 100) / 100, loc: K, by: user == null ? void 0 : user.name });
+        put("prods", { id: pid, date: todayStr(), rid: r.id, name: r.name, n, qty, cost: Math.round(A.kc * qty * 100) / 100, unit: Math.round(A.unit * 100) / 100, tp: A.tp, loc: K, by: user == null ? void 0 : user.name });
         logAudit("production", `${r.name} × ${fmt(qty)}`);
         closeModal();
         toast(T3(`تم — ${fmt(qty)} × ${r.name} في ${locName(K)}`, `Done — ${fmt(qty)} × ${r.name} at ${locName(K)}`, `Tamam`));
@@ -3826,6 +3908,8 @@ function openingStock(mid, loc, back) {
   });
 }
 const xPrice = (mid) => {
+  const b = batchesOf(mid, "kitchen").sort(fefo)[0];
+  if (b && num(b.tp)) return num(b.tp);
   const r = recipeOfP(mid);
   return r ? Math.round(recipeTP(r).tp * 100) / 100 : matCost(mid);
 };
