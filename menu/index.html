@@ -453,8 +453,8 @@ const LI={ru:0,fr:1,es:2,zh:3,ja:4};
 const LANGS=[['tr','Türkçe','TR'],['en','English','EN'],['ru','Русский','RU'],['fr','Français','FR'],['es','Español','ES'],['zh','中文','中文'],['ja','日本語','日本語']];
 const LOCALE={tr:'tr-TR',en:'en-GB',ru:'ru-RU',fr:'fr-FR',es:'es-ES',zh:'zh-CN',ja:'ja-JP'};
 const L=o=>{if(!o)return'';if(lang==='tr'||lang==='en')return o[lang]||o.tr||o.en||'';const k=String(o.en||o.tr||'').trim(),x=TX[k];return o[lang]||(x&&x[LI[lang]])||o.en||o.tr||''};
-const imgOf=p=>p.img?(p.img.startsWith('data:')?p.img:(BUILTIN[p.img]?'data:image/jpeg;base64,'+BUILTIN[p.img]:'')):'';
-const save=()=>{const r=DB.set('state',state);try{autoPublishSoon()}catch(_){}return r};
+const imgOf=p=>p.img?(p.img.startsWith('data:')||p.img.startsWith('https://')?p.img:(BUILTIN[p.img]?'data:image/jpeg;base64,'+BUILTIN[p.img]:'')):'';
+const save=()=>{if(admin){try{localStorage.setItem('shopresso-edited-at',new Date().toISOString())}catch(_){}}const r=DB.set('state',state);try{autoPublishSoon()}catch(_){}return r};
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
 
 /* ---------- render ---------- */
@@ -733,7 +733,7 @@ function mergeSeed(){
   return changed;
 }
 /* ---------- installable app: offline cache (only when served over https, not as a local file) ---------- */
-const APP_VERSION='2026.12.05d';
+const APP_VERSION='2026.12.05e';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 /* ---------- publish to Shopresso Club (internet needed only at that moment) ---------- */
@@ -816,6 +816,35 @@ async function doPublish(){
 }
 /* inside the Claude viewer, backups are saved through the viewer's downloads capability */
 let DLS=null;try{if(window.self!==window.top&&window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DLS=d}).catch(()=>{})}catch(_){}
+/* ---------- follow the tablet ----------
+   A device that does not publish to the Club (no publish key) shows the menu the tablet last published,
+   unless someone changed the menu on this device after that publish. The tablet itself never follows. */
+const FOLLOW_API='https://shopresso-backend-production.up.railway.app';
+async function followTablet(){
+  try{
+    if(Object.keys(pubKeys()).length)return false;
+    const r=await fetch(FOLLOW_API+'/api/menu',{cache:'no-store'});if(!r.ok)return false;
+    const m=await r.json();
+    if(!m||!Array.isArray(m.categories)||!Array.isArray(m.products)||!m.products.length)return false;
+    const pubAt=m.publishedAt?Date.parse(m.publishedAt):0;
+    let ed=0;try{ed=Date.parse(localStorage.getItem('shopresso-edited-at')||'')||0}catch(_){}
+    if(ed&&pubAt&&ed>pubAt)return false;
+    let seen='';try{seen=localStorage.getItem('shopresso-follow-at')||''}catch(_){}
+    if(seen&&seen===String(m.publishedAt||'')&&state.followed)return false;
+    const img=x=>{const i=x.image||'';if(i.startsWith('/menu-img/u/'))return FOLLOW_API+i;const k=(i.match(/^\/menu-img\/([A-Za-z0-9]+)\.jpg$/)||[])[1];return k&&BUILTIN[k]?k:''};
+    const products=m.products.map(x=>{const q=Object.assign({},x);delete q.image;q.img=img(x);return q});
+    const ids=new Set(products.map(x=>x.id));
+    state.categories=m.categories;state.products=products;
+    if(m.priceUpdated)state.priceUpdated=m.priceUpdated;
+    state.removed=[...new Set([...(state.removed||[]),...SEED.products.map(x=>x.id).filter(id=>!ids.has(id))])];
+    state.rev=Math.max(state.rev||0,SEED.rev||0);state.followed=true;
+    await DB.set('state',state);
+    try{localStorage.setItem('shopresso-follow-at',String(m.publishedAt||''))}catch(_){}
+    if(!state.categories.some(c=>c.id===cat))cat=state.categories[0].id;
+    if(!document.querySelector('.ov'))render();
+    return true;
+  }catch(_){return false}
+}
 /* ---------- boot ---------- */
 (async()=>{
   try{const l=localStorage.getItem('shopresso-lang');if(['tr','en','ru','fr','es','zh','ja'].includes(l))lang=l}catch(_){}
@@ -826,6 +855,7 @@ let DLS=null;try{if(window.self!==window.top&&window.claude&&window.claude.use)w
   try{$('ver').textContent='v'+APP_VERSION}catch(_){}
   try{const b=$('abBackup'),pb=b.cloneNode(false);pb.id='abPub';pb.textContent=pt('pub');pb.addEventListener('click',()=>publishDlg());b.after(pb)}catch(_){}
   cat=state.categories[0].id;render();resetIdle();
+  followTablet();setInterval(()=>{if(!admin)followTablet()},600000);
   const adminHash=()=>{if(location.hash==='#admin'&&!admin)pinDlg('login')};adminHash();window.addEventListener('hashchange',adminHash);
 })();
 </script>
