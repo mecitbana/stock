@@ -877,7 +877,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.1.0";
+const APPV = "5.2.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1276,8 +1276,8 @@ function ensureDaily(force) {
   let r = DB.reports[drId(d)];
   if (r && !r._del && !force) return r;
   const w = num(S().warnDays || 7);
-  const nLow = list("materials").filter((m2) => onHand(m2.id) <= num(m2.crit)).length;
-  const nExp = LB().filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).length;
+  const nLow = lowMats().length;
+  const nExp = expBatches().length;
   const y = addDays(d, -1);
   r = Object.assign(r && !r._del ? r : { sent: {} }, {
     id: drId(d),
@@ -1289,46 +1289,94 @@ function ensureDaily(force) {
     low: lowReport(),
     exp: expReport(),
     act: actReport(y)
-  });
+  }, force ? { cancelled: null } : {});
   return put("reports", r);
 }
-const drPendingN = (r) => r ? ["low", "exp", "act"].filter((k) => {
+const drPendingN = (r) => r && !r.cancelled ? ["low", "exp", "act"].filter((k) => {
   var _a;
   return !((_a = r.sent) == null ? void 0 : _a[k]);
 }).length : 0;
 function sendDaily(r, keys) {
-  const txt = keys.map((k) => r[k]).join("\n\n— — —\n\n");
-  waOpen(txt);
+  const go = (cats, how) => {
+    const fresh = { low: () => lowReport(cats), exp: () => expReport(cats), act: () => r.act };
+    const txt = keys.map((k) => fresh[k]()).join("\n\n— — —\n\n");
+    if (how === "print") return printRep(txt);
+    waOpen(txt);
+    r.sent = r.sent || {};
+    keys.forEach((k) => r.sent[k] = { by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString() });
+    put("reports", r);
+    render();
+  };
+  const ks = keys.filter((k) => k !== "act");
+  ks.length ? pickCats(ks, go) : go(null, "wa");
+}
+function ackDaily(r, keys) {
   r.sent = r.sent || {};
-  keys.forEach((k) => r.sent[k] = { by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString() });
+  keys.forEach((k) => {
+    if (!r.sent[k]) r.sent[k] = { by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString(), ack: true };
+  });
   put("reports", r);
+  logAudit("daily report noted", keys.join(","));
+  closeModal();
   render();
 }
+const drLive = (r, k) => k === "low" ? lowMats().length : k === "exp" ? expBatches().length : r.nAct || 0;
 function dailyCard(r, full) {
   if (!r) return "";
-  const ks = [["low", "drLow", "nLow"], ["exp", "drExp", "nExp"], ["act", "drAct", "nAct"]];
+  if (r.cancelled) return full ? `<div class="card dr"><div class="drh"><b>${WA} ${t("drToday")}</b><small class="sub">${r.date} · ${T3("أُلغي", "Cancelled", "İptal edildi")} · ${esc(r.cancelled.by || "")}</small></div><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn sm" data-drun="${r.id}">↺ ${T3("استرجاع التقرير", "Restore report", "Raporu geri al")}</button></div></div>` : "";
+  const ks = [["low", "drLow"], ["exp", "drExp"], ["act", "drAct"]];
+  const NOTED = T3("تم العلم", "Noted", "Görüldü");
+  const st = (s) => s ? (s.ack ? `✓ ${NOTED}` : `✓ ${t("drSent")}`) + ` · ${t("drBy")} ${esc(s.by || "")} · ${new Date(s.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : t("drPending");
   return `<div class="card dr"><div class="drh"><b>${WA} ${t("drToday")}</b><small class="sub">${r.date} · ${t("drS")}</small></div>
-   <div class="drl">${ks.map(([k, l, n]) => {
+   <div class="drl">${ks.map(([k, l]) => {
     var _a;
     const s = (_a = r.sent) == null ? void 0 : _a[k];
-    return `<div class="dri"><span><b>${t(l)}</b> <small class="sub">${t("drCount", { n: r[n] || 0 })}</small><br><small class="${s ? "ok" : "pend"}">${s ? `✓ ${t("drSent")} · ${t("drBy")} ${esc(s.by || "")} · ${new Date(s.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : t("drPending")}</small></span>
-     <span class="row" style="gap:6px">${full ? `<button class="btn sm" data-drv="${k}" data-drid="${r.id}">👁</button>` : ""}<button class="btn sm wa" data-drs="${k}" data-drid="${r.id}">${s ? t("drResend") : t("drSend")}</button></span></div>`;
+    return `<div class="dri"><span><b>${t(l)}</b> <small class="sub">${t("drCount", { n: drLive(r, k) })}</small><br><small class="${s ? "ok" : "pend"}">${st(s)}</small></span>
+     <span class="row" style="gap:6px">${full ? `<button class="btn sm" data-drv="${k}" data-drid="${r.id}">👁</button>` : ""}${s ? "" : `<button class="btn sm" data-dra="${k}" data-drid="${r.id}">✓ ${NOTED}</button>`}<button class="btn sm wa" data-drs="${k}" data-drid="${r.id}">${s && !s.ack ? t("drResend") : t("drSend")}</button></span></div>`;
   }).join("")}</div>
-   <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn wa" data-drs="low,exp,act" data-drid="${r.id}">${WA} ${t("drAll")}</button></div></div>`;
+   <div class="row" style="margin-top:10px"><button class="btn sm d" data-drcx="${r.id}">✕ ${T3("إلغاء التقرير", "Cancel report", "Raporu iptal et")}</button>${drPendingN(r) ? `<button class="btn sm" data-dra="low,exp,act" data-drid="${r.id}">✓ ${T3("تم العلم للكل", "Mark all noted", "Tümü görüldü")}</button>` : ""}<span class="sp"></span><button class="btn wa" data-drs="low,exp,act" data-drid="${r.id}">${WA} ${t("drAll")}</button></div></div>`;
 }
 function bindDaily(el) {
   el.querySelectorAll("[data-drs]").forEach((b) => b.onclick = () => {
     const r = get("reports", b.dataset.drid);
     if (r) sendDaily(r, b.dataset.drs.split(","));
   });
+  el.querySelectorAll("[data-dra]").forEach((b) => b.onclick = () => {
+    const r = get("reports", b.dataset.drid);
+    if (r) ackDaily(r, b.dataset.dra.split(","));
+  });
+  el.querySelectorAll("[data-drcx]").forEach((b) => b.onclick = () => {
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1;
+      b.textContent = T3("تأكيد الإلغاء؟", "Confirm cancel?", "İptal onaylansın mı?");
+      return;
+    }
+    const r = get("reports", b.dataset.drcx);
+    if (!r) return;
+    r.cancelled = { by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString() };
+    put("reports", r);
+    logAudit("daily report cancelled", r.date);
+    closeModal();
+    render();
+  });
+  el.querySelectorAll("[data-drun]").forEach((b) => b.onclick = () => {
+    const r = get("reports", b.dataset.drun);
+    if (!r) return;
+    r.cancelled = null;
+    put("reports", r);
+    render();
+  });
   el.querySelectorAll("[data-drv]").forEach((b) => b.onclick = () => {
     const r = get("reports", b.dataset.drid);
     if (!r) return;
-    modal(`<h2>${t({ low: "drLow", exp: "drExp", act: "drAct" }[b.dataset.drv])}</h2><pre class="rpt">${esc(r[b.dataset.drv])}</pre><div class="row"><span class="sp"></span><button class="btn" id="cx">${t("close")}</button><button class="btn wa" id="snd">${WA} ${t("drSend")}</button></div>`, () => {
+    const k = b.dataset.drv;
+    const txt = k === "low" ? lowReport() : k === "exp" ? expReport() : r.act;
+    modal(`<h2>${t({ low: "drLow", exp: "drExp", act: "drAct" }[k])}</h2><pre class="rpt">${esc(txt)}</pre><div class="row"><span class="sp"></span><button class="btn" id="cx">${t("close")}</button><button class="btn" id="prn">🖨 ${t("print")}</button><button class="btn wa" id="snd">${WA} ${t("drSend")}</button></div>`, () => {
       $("#cx").onclick = closeModal;
+      $("#prn").onclick = () => printRep(txt);
       $("#snd").onclick = () => {
         closeModal();
-        sendDaily(r, [b.dataset.drv]);
+        sendDaily(r, [k]);
       };
     });
   });
@@ -1690,7 +1738,7 @@ function expStatus(b) {
 function logAudit(action, details) {
   put("audit", { ts: (/* @__PURE__ */ new Date()).toISOString(), user: (user == null ? void 0 : user.name) || "-", action, details });
 }
-function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, price, loc, extra }) {
+function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, price, loc, extra, anyExp }) {
   loc = loc || curLoc;
   qty = num(qty);
   if (!(qty > 0)) return t("required");
@@ -1703,7 +1751,7 @@ function applyMove({ type, mid, qty, exp, lot, note, dest, batchId, date, inv, p
   } else {
     let pool = batchId ? [get("batches", batchId)].filter(Boolean) : batchesOf(mid, loc).sort(fefo);
     let expQ = 0;
-    if (type === "use") {
+    if (type === "use" && !anyExp) {
       expQ = pool.filter((b) => b.exp && dayDiff(b.exp) < 0).reduce((a, b) => a + b.qty, 0);
       pool = pool.filter((b) => !b.exp || dayDiff(b.exp) >= 0);
     }
@@ -1823,7 +1871,7 @@ function render() {
   if (!list("users").length) return renderSetup(root);
   if (!user) return renderLogin(root);
   resetIdle();
-  const expCount = LB().filter((b) => b.qty > 0 && b.exp && dayDiff(b.exp) <= num(S().warnDays || 7)).length + noDateB().length;
+  const expCount = LB().filter((b) => b.qty > 0 && b.exp && !b.skipExp && dayDiff(b.exp) <= num(S().warnDays || 7)).length + noDateB().length;
   const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat([["prodlist"]]).concat(canPrice() ? [["kpl"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
   root.innerHTML = `<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t("stockroom")}<br>${esc(S().shop && S().shop !== "Shopresso" ? S().shop : "ESTD 2025")}</span></div>
@@ -2069,7 +2117,7 @@ async function bioRegister(u) {
 }
 function notifyExpiry() {
   const w = num(S().warnDays || 7);
-  const bs = LB().filter((b) => b.qty > 0 && b.exp);
+  const bs = LB().filter((b) => b.qty > 0 && b.exp && !b.skipExp);
   const ex = bs.filter((b) => dayDiff(b.exp) < 0).length, so = bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
@@ -2092,12 +2140,12 @@ const initial = (n) => esc((String(n || "?").trim()[0] || "?").toUpperCase());
 const emptyH = () => `<div class="empty"><span class="logo icon"></span>${t("empty")}</div>`;
 function alertsHtml() {
   const w = num(S().warnDays || 7);
-  const bs = LB().filter((b) => b.qty > 0 && b.exp);
+  const bs = LB().filter((b) => b.qty > 0 && b.exp && !b.skipExp);
   const ex = bs.filter((b) => dayDiff(b.exp) < 0).length, so = bs.filter((b) => {
     const d = dayDiff(b.exp);
     return d >= 0 && d <= w;
   }).length;
-  const lo = list("materials").filter((m2) => onHand(m2.id) <= num(m2.crit)).length;
+  const lo = lowMats().length;
   return (ex ? `<div class="alert r"><span class="ai">${icon("expiry")}</span>${t("alertExpired", { n: ex })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (so ? `<div class="alert a"><span class="ai">${icon("expiry")}</span>${t("alertSoon", { n: so, d: w })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (lo ? `<div class="alert a"><span class="ai">${icon("inventory")}</span>${t("alertLow", { n: lo })}<button class="btn sm" data-go="inventory" data-low="1">${t("view")}</button></div>` : "");
 }
 function bindGo(el) {
@@ -2135,8 +2183,8 @@ V.home = (el) => {
   }).length}</b></div></div>`;
   el.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => pickMaterial(b.dataset.act));
   bindDaily(el);
-  $("#wal") && ($("#wal").onclick = () => waOpen(lowReport()));
-  $("#wae") && ($("#wae").onclick = () => waOpen(expReport()));
+  $("#wal") && ($("#wal").onclick = () => sendRep("low"));
+  $("#wae") && ($("#wae").onclick = () => sendRep("exp"));
   el.querySelector("[data-count]") && (el.querySelector("[data-count]").onclick = () => {
     view = "count";
     render();
@@ -2161,47 +2209,116 @@ const byCat = (a, b) => {
   const o = catOrder();
   return o(a.cat) - o(b.cat) || String(a.cat).localeCompare(b.cat) || a.name.localeCompare(b.name);
 };
-function lowReport() {
-  const ms = list("materials").filter((m2) => onHand(m2.id) <= num(m2.crit)).sort(byCat);
-  let out = `*${S().shop || "Shopresso"} — ${t("rLowT")}*
-${todayStr()}
+const CICON = { "Coffee & tea": "☕", "Matcha & powders": "🍵", "Milk & dairy": "🧀", "Syrups & sauces": "🍯", "Bakery & desserts": "🥐", "Fresh food": "🥗", "Frozen food": "🧊", "Beverages": "🥤", "Packaging & disposables": "📦", "Cleaning & hygiene": "🧽", "Other": "🔹", "Kitchen – raw materials": "🍳", "Kitchen – products": "🍱", "Vegetables & greens": "🥬", "Fruits": "🍎", "Meat, poultry & fish": "🍗", "Eggs": "🥚", "Bread": "🍞", "Dry goods, nuts & spices": "🌰", "Oils, sauces & condiments": "🫒" };
+const catIc = (c) => CICON[c] || "🔹";
+const catLbl = (c) => catName(c) || T3("بدون فئة", "No category", "Kategorisiz");
+const skipLowOn = (m2) => !!(m2 && m2.skipLow && Math.abs(onHand(m2.id) - num(m2.skipLow.q)) < 1e-6);
+const lowMats = () => list("materials").filter((m2) => onHand(m2.id) <= num(m2.crit) && !skipLowOn(m2)).sort(byCat);
+const expBatches = () => {
+  const w = num(S().warnDays || 7);
+  return LB().filter((b) => b.qty > 1e-9 && b.exp && !b.skipExp && dayDiff(b.exp) <= w && get("materials", b.mid));
+};
+const repDate = () => (/* @__PURE__ */ new Date()).toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : lang === "tr" ? "tr-TR" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const repName = (m2) => {
+  const a = mName(m2);
+  return a !== m2.name ? `${a} (${m2.name})` : a;
+};
+const SEP = "━━━━━━━━━━━━━━━";
+function lowReport(cats) {
+  const ms = lowMats().filter((m2) => !cats || cats.includes(m2.cat));
+  const ar = lang === "ar" ? "←" : "→";
+  let out = `🛒 *${S().shop || "Shopresso"} — ${T3("قائمة التوريد", "Supply list", "Tedarik listesi")}*
+📅 ${repDate()}
+${SEP}
 `;
-  if (!ms.length) return out + t("rNone");
-  let cat = "";
+  if (!ms.length) return out + "\n" + t("rNone");
+  let cat = null, i = 0, nc = 0;
   for (const m2 of ms) {
     if (m2.cat !== cat) {
       cat = m2.cat;
+      nc++;
       out += `
-_${cat}_
+${catIc(cat)} *${catLbl(cat)}* (${ms.filter((x) => x.cat === cat).length})
 `;
     }
-    const q = onHand(m2.id), need = Math.max(0, num(m2.target) - q);
-    out += `• ${m2.name} — ${t("rHave")}: ${fmt(q)} ${m2.unit} (${t("rMin")} ${fmt(num(m2.crit))})${need > 0 ? ` → ${t("rOrder")}: ${fmt(need)} ${m2.unit}` : ""}
+    const q = Math.max(0, onHand(m2.id)), need = Math.max(0, num(m2.target) - q);
+    i++;
+    out += `☐ ${i}. ${repName(m2)}
+     ${T3("الموجود", "Have", "Mevcut")}: ${fmt(q)} ${m2.unit} ${ar} ` + (need > 0 ? `${T3("المطلوب", "Order", "Alınacak")}: *${fmt(need)} ${m2.unit}*` : `${T3("الحد الأدنى", "Minimum", "Minimum")}: ${fmt(num(m2.crit))} ${m2.unit}`) + "\n";
+  }
+  return out + `
+${SEP}
+📦 ` + T3(`عدد الأصناف: ${i} · عدد الفئات: ${nc}`, `Total: ${i} items in ${nc} categories`, `Toplam: ${nc} kategoride ${i} kalem`);
+}
+function expReport(cats) {
+  const w = num(S().warnDays || 7);
+  const bs = expBatches().filter((b) => !cats || cats.includes(get("materials", b.mid).cat)).sort((a, b) => byCat(get("materials", a.mid), get("materials", b.mid)) || fefo(a, b));
+  let out = `⏰ *${S().shop || "Shopresso"} — ${T3("نهاية المدة", "Expiry report", "SKT raporu")}*
+📅 ${repDate()} · ${t("rSoon", { d: w })}
+${SEP}
+`;
+  if (!bs.length) return out + "\n" + t("rNone");
+  let cat = null, i = 0, ne = 0, ns = 0;
+  for (const b of bs) {
+    const m2 = get("materials", b.mid);
+    if (m2.cat !== cat) {
+      cat = m2.cat;
+      out += `
+${catIc(cat)} *${catLbl(cat)}* (${bs.filter((x) => get("materials", x.mid).cat === cat).length})
+`;
+    }
+    const d = dayDiff(b.exp);
+    i++;
+    if (d < 0) ne++;
+    else ns++;
+    out += `${d < 0 ? "🔴" : "🟠"} ${i}. ${repName(m2)} — ${fmt(b.qty)} ${m2.unit}
+     ${d < 0 ? T3("انتهى", "Expired", "SKT geçti") : T3("ينتهي", "Expires", "SKT")}: ${b.exp} (${d < 0 ? t("daysAgo", { d: -d }) : d === 0 ? t("today") : t("daysLeft", { d })})${b.lot ? ` · ${t("lot")} ${b.lot}` : ""}
 `;
   }
-  return out.trim();
+  return out + `
+${SEP}
+🔴 ${t("rExpired")}: ${ne} · 🟠 ${T3("قريباً", "Soon", "Yakında")}: ${ns}`;
 }
-function expReport() {
-  const w = num(S().warnDays || 7);
-  const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && dayDiff(b.exp) <= w && get("materials", b.mid)).sort(fefo);
-  let out = `*${S().shop || "Shopresso"} — ${t("rExpT")}*
-${todayStr()} · ${t("rSoon", { d: w })}
-`;
-  if (!bs.length) return out + t("rNone");
-  const ex = bs.filter((b) => dayDiff(b.exp) < 0), so = bs.filter((b) => dayDiff(b.exp) >= 0);
-  const line = (b) => {
-    const m2 = get("materials", b.mid);
-    const d = dayDiff(b.exp);
-    return `• ${m2.name} — ${fmt(b.qty)} ${m2.unit} — ${b.exp} (${d < 0 ? t("daysAgo", { d: -d }) : d === 0 ? t("today") : t("daysLeft", { d })})
-`;
-  };
-  if (ex.length) out += `
-🔴 _${t("rExpired")}_
-` + ex.map(line).join("");
-  if (so.length) out += `
-🟠 _${t("rSoon", { d: w })}_
-` + so.map(line).join("");
-  return out.trim();
+function pickCats(kinds, cb) {
+  const cs = /* @__PURE__ */ new Set();
+  if (kinds.includes("low")) lowMats().forEach((m2) => cs.add(m2.cat));
+  if (kinds.includes("exp")) expBatches().forEach((b) => cs.add(get("materials", b.mid).cat));
+  const o = catOrder(), arr = [...cs].sort((a, b) => o(a) - o(b) || String(a).localeCompare(String(b)));
+  if (arr.length < 2) return cb(null, "wa");
+  modal(`<h2>${T3("اختر الفئات", "Choose categories", "Kategorileri seçin")}</h2><p class="sub" style="margin-top:-6px">${T3("أرسل كل الفئات أو بعضها فقط — مثلاً الخضار وحدها لمسؤول التوريد", "Send all categories or only some — e.g. just vegetables for the buyer", "Tüm kategorileri ya da yalnızca bazılarını gönderin")}</p>
+   <label class="chk"><input type="checkbox" id="pc_all" checked> <b>${t("all")}</b></label>
+   ${arr.map((c, i) => `<label class="chk"><input type="checkbox" class="pc" data-i="${i}" checked> ${catIc(c)} ${esc(catLbl(c))}</label>`).join("")}
+   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" id="cx">${t("cancel")}</button><button class="btn" id="pc_pr">🖨 ${t("print")}</button><button class="btn wa" id="pc_go">${WA} ${t("drSend")}</button></div>`, () => {
+    const boxes = [...document.querySelectorAll(".pc")];
+    $("#pc_all").onchange = (e) => boxes.forEach((x) => x.checked = e.target.checked);
+    boxes.forEach((x) => x.onchange = () => $("#pc_all").checked = boxes.every((y) => y.checked));
+    const sel = () => {
+      const c = boxes.filter((x) => x.checked).map((x) => arr[+x.dataset.i]);
+      return c.length === arr.length ? null : c;
+    };
+    const go = (how) => {
+      const c = sel();
+      if (c && !c.length) return toast(T3("اختر فئة واحدة على الأقل", "Choose at least one category", "En az bir kategori seçin"));
+      closeModal();
+      cb(c, how);
+    };
+    $("#cx").onclick = closeModal;
+    $("#pc_go").onclick = () => go("wa");
+    $("#pc_pr").onclick = () => go("print");
+  });
+}
+function printRep(txt) {
+  const w = window.open("", "_blank");
+  if (!w) return toast(T3("اسمح بالنوافذ المنبثقة للطباعة", "Allow pop-ups to print", "Yazdırmak için açılır pencerelere izin verin"));
+  const body = esc(txt).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/(^|\s)_([^_\n]+)_/g, "$1<i>$2</i>");
+  w.document.write(`<!doctype html><html lang="${lang}" dir="${L[lang].dir}"><head><meta charset="utf-8"><title>Shopresso</title><style>body{font:17px/1.75 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;margin:28px;white-space:pre-wrap;color:#111}b{font-weight:700}@media print{body{margin:12mm}}</style></head><body>${body}<script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>`);
+  w.document.close();
+}
+function sendRep(kind) {
+  pickCats([kind], (cats, how) => {
+    const txt = kind === "low" ? lowReport(cats) : expReport(cats);
+    how === "print" ? printRep(txt) : waOpen(txt);
+  });
 }
 function waOpen(text) {
   if (!isAdmin()) return toast(T3("إرسال التقارير بالواتساب للمدير فقط", "Only admins send reports on WhatsApp", "Raporları yalnızca yönetici gönderir"));
@@ -4914,7 +5031,7 @@ V.inventory = (el) => {
   });
   $("#addm") && ($("#addm").onclick = () => materialForm());
   $("#xl").onclick = () => exportXlsx();
-  $("#wal").onclick = () => waOpen(lowReport());
+  $("#wal").onclick = () => sendRep("low");
 };
 function materialForm(id) {
   const m2 = id ? get("materials", id) : { name: "", barcode: "", cat: (S().cats || DEF_CATS)[0], storage: "dry", unit: "kg", crit: 1, target: 5, trackExp: true, shelf: 30, cost: 0 };
@@ -5061,9 +5178,57 @@ function materialForm(id) {
 function noDateB() {
   return LB().filter((b) => b.qty > 1e-9 && !b.exp && (get("materials", b.mid) || {}).trackExp);
 }
+function soldForm(bid) {
+  const bt = get("batches", bid);
+  if (!bt) return;
+  const m2 = get("materials", bt.mid);
+  modal(`<h2>✓ ${T3("بِيع قبل الانتهاء", "Sold before expiry", "SKT öncesi satıldı")}</h2><p><b>${esc(mName(m2))}</b><br>${bt.exp} — ${fmt(bt.qty)} ${esc(m2.unit)}</p>
+   <label>${T3("الكمية المباعة", "Quantity sold", "Satılan miktar")}<input id="sq" type="number" step="any" inputmode="decimal" value="${bt.qty}"></label>
+   <p class="sub" style="margin-top:-4px">${T3("تُخصم من المخزون كبيع، ولا تُحسب هدراً", "Deducted from stock as a sale — not counted as waste", "Stoktan satış olarak düşülür — fire sayılmaz")}</p>
+   <div class="row"><span class="sp"></span><button class="btn" id="cx">${t("cancel")}</button><button class="btn p" id="ok">${t("confirm")}</button></div>`, () => {
+    $("#cx").onclick = closeModal;
+    $("#ok").onclick = () => {
+      const q = num($("#sq").value);
+      if (!(q > 0)) return toast(t("required"));
+      if (q > bt.qty + 1e-9) return toast(t("notEnough", { q: fmt(bt.qty) + " " + m2.unit }));
+      const err = applyMove({ type: "use", mid: bt.mid, qty: q, batchId: bt.id, loc: bt.loc, anyExp: true, dest: "sale", note: T3("بيع قبل الانتهاء", "Sold before expiry", "SKT öncesi satış") });
+      if (err) return toast(err);
+      logAudit("sold before expiry", m2.name + " · " + fmt(q) + " " + m2.unit);
+      closeModal();
+      toast(t("saved"));
+      render();
+    };
+  });
+}
+function lowSkipCard() {
+  const lo = lowMats(), sk = list("materials").filter(skipLowOn).sort(byCat);
+  if (!lo.length && !sk.length) return "";
+  let gc = null;
+  return `<div class="card"><h2>🛒 ${T3("أصناف قائمة التوريد", "Items in the supply list", "Tedarik listesindeki kalemler")} (${lo.length})</h2><p class="sub" style="margin-top:-6px">${T3("«تجاوز» يخفي الصنف من التقارير حتى تتغيّر كميته (مثلاً عند وصول توريد)", "“Skip” hides an item from reports until its quantity changes (e.g. a delivery arrives)", "“Atla” kalemi miktarı değişene kadar raporlardan gizler")}</p>
+   <table class="stack"><tbody>${lo.map((m2) => (m2.cat !== gc ? (gc = m2.cat, `<tr class="grp"><td colspan="3">${catIc(m2.cat)} ${esc(catLbl(m2.cat))}</td></tr>`) : "") + `<tr><td><b>${esc(mName(m2))}</b></td><td class="n">${fmt(Math.max(0, onHand(m2.id)))} ${esc(m2.unit)}</td><td><button class="btn sm" data-skl="${m2.id}">${T3("تجاوز", "Skip", "Atla")}</button></td></tr>`).join("")}</tbody></table>
+   ${sk.length ? `<h3 style="margin:14px 0 6px;font-size:15px">${T3("متجاوَزة", "Skipped", "Atlananlar")} (${sk.length})</h3><table class="stack"><tbody>${sk.map((m2) => `<tr><td><b>${esc(mName(m2))}</b></td><td class="n">${fmt(Math.max(0, onHand(m2.id)))} ${esc(m2.unit)}</td><td><button class="btn sm" data-unskl="${m2.id}">↺ ${T3("إرجاع", "Restore", "Geri al")}</button></td></tr>`).join("")}</tbody></table>` : ""}</div>`;
+}
+function bindLowSkip(el) {
+  el.querySelectorAll("[data-skl]").forEach((b) => b.onclick = () => {
+    const m2 = get("materials", b.dataset.skl);
+    if (!m2) return;
+    m2.skipLow = { q: onHand(m2.id), by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString() };
+    put("materials", m2);
+    logAudit("low item skipped", m2.name);
+    render();
+  });
+  el.querySelectorAll("[data-unskl]").forEach((b) => b.onclick = () => {
+    const m2 = get("materials", b.dataset.unskl);
+    if (!m2) return;
+    m2.skipLow = null;
+    put("materials", m2);
+    render();
+  });
+}
 V.expiry = (el) => {
   const w = num(S().warnDays || 7);
-  const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && get("materials", b.mid)).sort(fefo);
+  const bs = LB().filter((b) => b.qty > 1e-9 && b.exp && !b.skipExp && get("materials", b.mid)).sort(fefo);
+  const skB = LB().filter((b) => b.qty > 1e-9 && b.exp && b.skipExp && get("materials", b.mid)).sort(fefo);
   const nd = noDateB();
   const grp = [["r", bs.filter((b) => dayDiff(b.exp) < 0), t("expired")], ["a", bs.filter((b) => {
     const d = dayDiff(b.exp);
@@ -5083,9 +5248,30 @@ V.expiry = (el) => {
     const d = dayDiff(b.exp);
     const [sc, sl] = expStatus(b);
     return `<tr><td><div class="mat">${thumb(m2)}<b>${esc(mName(m2))}</b></div></td><td>${b.exp}</td><td class="n">${fmt(b.qty)} ${esc(m2.unit)}</td><td>${esc(b.lot || "")}</td><td><span class="tag t-${sc}">${d < 0 ? t("daysAgo", { d: -d }) : sl}</span></td>
-   <td class="noprint">${can("waste") && d <= w ? `<button class="btn sm d" data-dis="${b.id}">${t("dispose")}</button>` : ""}</td></tr>`;
-  }).join("")}</tbody></table></div></div>` : "").join("") + (bs.length || nd.length ? "" : `<div class="card">${emptyH()}</div>`);
-  $("#wae").onclick = () => waOpen(expReport());
+   <td class="noprint"><span class="row" style="gap:6px;flex-wrap:nowrap">${can("use") && d <= w ? `<button class="btn sm p" data-sold="${b.id}">✓ ${T3("بِيع", "Sold", "Satıldı")}</button>` : ""}${isAdmin() && d <= w ? `<button class="btn sm" data-skx="${b.id}" title="${T3("إخفاء من التقارير", "Hide from reports", "Raporlardan gizle")}">${T3("تجاوز", "Skip", "Atla")}</button>` : ""}${can("waste") && d <= w ? `<button class="btn sm d" data-dis="${b.id}">${t("dispose")}</button>` : ""}</span></td></tr>`;
+  }).join("")}</tbody></table></div></div>` : "").join("") + (skB.length ? `<div class="card noprint"><h2><span class="tag t-m" style="font-size:15px">${T3("متجاوَزة — لا تظهر في التقارير", "Skipped — not in reports", "Atlananlar — raporlarda yok")} (${skB.length})</span></h2><table class="stack"><tbody>${skB.map((b) => {
+    const m2 = get("materials", b.mid);
+    return `<tr><td><b>${esc(mName(m2))}</b></td><td>${b.exp}</td><td class="n">${fmt(b.qty)} ${esc(m2.unit)}</td><td class="sub">${esc(b.skipExp.by || "")}</td><td>${isAdmin() ? `<button class="btn sm" data-unskx="${b.id}">↺ ${T3("إرجاع", "Restore", "Geri al")}</button>` : ""}</td></tr>`;
+  }).join("")}</tbody></table></div>` : "") + (bs.length || nd.length || skB.length ? "" : `<div class="card">${emptyH()}</div>`);
+  $("#wae").onclick = () => sendRep("exp");
+  el.querySelectorAll("[data-skx]").forEach((x) => x.onclick = () => {
+    const b = get("batches", x.dataset.skx);
+    if (!b) return;
+    b.skipExp = { by: user == null ? void 0 : user.name, at: (/* @__PURE__ */ new Date()).toISOString() };
+    put("batches", b);
+    const m2 = get("materials", b.mid);
+    logAudit("expiry skipped", (m2 ? m2.name : "") + " · " + b.exp);
+    toast(T3("لن يظهر في التقارير", "Hidden from reports", "Raporlardan gizlendi"));
+    render();
+  });
+  el.querySelectorAll("[data-unskx]").forEach((x) => x.onclick = () => {
+    const b = get("batches", x.dataset.unskx);
+    if (!b) return;
+    b.skipExp = null;
+    put("batches", b);
+    render();
+  });
+  el.querySelectorAll("[data-sold]").forEach((x) => x.onclick = () => soldForm(x.dataset.sold));
   el.querySelectorAll("[data-nd]").forEach((tr) => {
     const id = tr.dataset.nd;
     bindAi("nde_" + id, "expiry", (d) => {
@@ -5215,6 +5401,8 @@ V.reports = (el) => {
   if (isAdmin()) {
     const rs = list("reports").sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
     ana.insertAdjacentHTML("afterend", `<div class="card"><h2>${t("dr")}</h2><p class="sub" style="margin-top:-6px">${t("drS")}</p>${rs.length ? "" : `<button class="btn" id="mkdr">${t("drToday")} ↻</button>`}</div>` + rs.slice(0, 3).map((r) => dailyCard(r, true)).join(""));
+    ana.insertAdjacentHTML("beforeend", lowSkipCard());
+    bindLowSkip(el);
     bindDaily(el);
     $("#mkdr") && ($("#mkdr").onclick = () => {
       ensureDaily(true);
