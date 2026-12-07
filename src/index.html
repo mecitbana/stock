@@ -339,7 +339,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='5.3.1';
+const APPV='5.3.2';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -573,7 +573,7 @@ async function hash(txt,salt){
   let h=2166136261;for(const c of data){h^=c;h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16);
 }
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
-const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(k==='sr_db'&&e&&e.name==='QuotaExceededError'){try{toast(t('full'))}catch{}}}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(k==='sr_db'&&e&&e.name==='QuotaExceededError'){try{localStorage.setItem('sr_fullsync','1')}catch{}try{toast(t('full'))}catch{}}}};
 
 let lang=lsGet('sr_lang','ar');
 const t=(k,p)=>{let s=L[lang][k]??L.en[k]??k;if(p)for(const x in p)s=s.replace('{'+x+'}',p[x]);return s};
@@ -589,9 +589,9 @@ let cloud=null,cloudCfg=lsGet('sr_cloud',null),syncState='local',lastSync=lsGet(
 const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('stockroom',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})}};
-let useIdb=!!window.indexedDB,idbReady=false,forceFull=false,saveT=null;
+let useIdb=!!window.indexedDB,idbReady=false,forceFull=(()=>{try{return localStorage.getItem('sr_fullsync')==='1'}catch{return false}})(),saveT=null;
 function saveNow(){clearTimeout(saveT);saveT=null;
-  if(useIdb){if(!idbReady)return;IDB.set('state',{DB,queue,lastSync}).catch(e=>{console.warn('save',e);if(e&&/quota/i.test(e.name+' '+e.message)){try{toast(t('full'))}catch{}}});return}
+  if(useIdb){if(!idbReady)return;IDB.set('state',{DB,queue,lastSync}).catch(e=>{console.warn('save',e);try{localStorage.setItem('sr_fullsync','1')}catch{}if(e&&/quota/i.test(e.name+' '+e.message)){try{toast(t('full'))}catch{}}});return}
   lsSet('sr_db',DB);lsSet('sr_queue',queue)}
 const saveLocal=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,250)};
 async function loadLocal(){
@@ -621,21 +621,27 @@ async function pushQueue(){
     queue=queue.filter(q=>!keys.includes(q.join('\u0001')));saveLocal();setSync('connected');
   }catch(e){console.warn(e);setSync('offline')}
 }
-async function pull(){
+async function pull(manual){
   if(!cloud)return;
   setSync('syncing');
   try{
-    let changed=false,data,full=forceFull;
+    let changed=false,data,from=0,maxTs=lastSync;const full=forceFull||!lastSync;
+    const since=full?null:new Date(new Date(lastSync).getTime()-5*60000).toISOString();
     do{
-      let q=cloud.from('records').select('collection,id,data,updated_at').order('updated_at').limit(1000);
-      if(lastSync&&!full)q=q.gt('updated_at',lastSync);full=false;
-      const r0=await q;if(r0.error)throw r0.error;data=r0.data;
-      for(const r of data){if(!DB[r.collection])continue;const cur=DB[r.collection][r.id];if(!cur||(r.data._u||0)>=(cur._u||0)){DB[r.collection][r.id]=r.data;changed=true}lastSync=r.updated_at}
+      let q=cloud.from('records').select('collection,id,data,updated_at').order('updated_at').order('collection').order('id').range(from,from+999);
+      if(since)q=q.gt('updated_at',since);
+      const r0=await q;if(r0.error)throw r0.error;data=r0.data;from+=data.length;
+      for(const r of data){if(!DB[r.collection])continue;const cur=DB[r.collection][r.id];if(!cur||(r.data._u||0)>=(cur._u||0)){DB[r.collection][r.id]=r.data;changed=true}if(!maxTs||r.updated_at>maxTs)maxTs=r.updated_at}
     }while(data.length===1000);
-    forceFull=false;lsSet('sr_lastsync',lastSync);saveLocal();await pushQueue();setSync('connected');
+    lastSync=maxTs;
+    if(full){forceFull=false;try{localStorage.removeItem('sr_fullsync')}catch{}}
+    lsSet('sr_lastsync',lastSync);saveLocal();await pushQueue();setSync('connected');
+    if(manual)toast(T3('تم تنزيل كل البيانات ✓','All data downloaded ✓','Tüm veriler indirildi ✓'));
     if(changed&&(user||!vstate.login?.uid))render();
-  }catch(e){console.warn(e);setSync('offline')}
+  }catch(e){console.warn(e);setSync('offline');if(manual)toast((e&&e.message)||'Sync failed')}
 }
+/* tap the sync light: download everything from the cloud again */
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('#sync'):null;if(!b||!cloud||syncState==='syncing')return;forceFull=true;toast(T3('جارٍ تنزيل كل البيانات من السحابة…','Downloading all data from the cloud…','Tüm veriler buluttan indiriliyor…'));pull(true)});
 // the connect button runs the form handler directly (some iPhones never fired the form submit)
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('#cf button.p'):null;if(!b)return;e.preventDefault();e.stopPropagation();const f=document.getElementById('cf');if(f&&f.onsubmit&&!b.disabled)f.onsubmit({preventDefault(){}})},true);
 async function connectCloud(cfg,silent){
@@ -747,7 +753,7 @@ function render(){setTimeout(hideWa,0);clearTimeout(render.trT);render.trT=setTi
   const navs=[['home'],['inventory'],['expiry',expCount],['movements']].concat(can('inv')?[['invoices']]:[]).concat(can('prod')?[['recipes']]:[]).concat([['prodlist']]).concat(canPrice()?[['kpl']]:[]).concat(can('xfer')||isAdmin()?[['xfers',list('xfers').filter(x=>x.status==='sent'&&x.to===curLoc).length]]:[]).concat([['reports',isAdmin()?drPendingN(get('reports',drId(todayStr()))):0]].concat(isAdmin()?[['users'],['settings']]:[]));
   root.innerHTML=`<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t('stockroom')}<br>${esc(S().shop&&S().shop!=='Shopresso'?S().shop:'ESTD 2025')}</span></div>
-    <div class="sync" id="sync"></div>
+    <div class="sync" id="sync" role="button" style="cursor:pointer" title="↻"></div>
     ${langBtns()}
     ${userLocs(user).length>1?`<div class="seg" id="locsw">${userLocs(user).map(l=>`<button data-loc="${l}" class="${curLoc===l?'on':''}">${l==='kitchen'?'🍳 ':'☕ '}${esc(locName(l))}</button>`).join('')}</div>`:`<span class="tag t-m">${curLoc==='kitchen'?'🍳 ':'☕ '}${esc(locName(curLoc))}</span>`}
     <div class="pill"><span class="av">${esc((user.name.trim()[0]||'?').toUpperCase())}</span><span>${esc(user.name)}</span></div>
