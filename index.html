@@ -877,7 +877,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.3.0";
+const APPV = "5.3.1";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1525,10 +1525,91 @@ COLS.forEach((c) => DB[c] = DB[c] || {});
 let queue = lsGet("sr_queue", []);
 const DEF_CLOUD = { url: "https://lylcajytlznjbsixfooz.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx5bGNhanl0bHpuamJzaXhmb296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNzU1MzYsImV4cCI6MjExMDg1MTUzNn0.Qj5TnlsCv8y_zkL0eIiNKKcNwDwbLJ_pCd1FN2Pch74", email: "stockroom@shopresso.app" };
 let cloud = null, cloudCfg = lsGet("sr_cloud", null), syncState = "local", lastSync = lsGet("sr_lastsync", null);
-const saveLocal = () => {
+const IDB = {
+  p: null,
+  open() {
+    return this.p || (this.p = new Promise((res, rej) => {
+      const r = indexedDB.open("stockroom", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+  },
+  async get(k) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const q = d.transaction("kv").objectStore("kv").get(k);
+      q.onsuccess = () => res(q.result);
+      q.onerror = () => rej(q.error);
+    });
+  },
+  async set(k, v) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const tx = d.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(v, k);
+      tx.oncomplete = () => res();
+      tx.onerror = tx.onabort = () => rej(tx.error);
+    });
+  }
+};
+let useIdb = !!window.indexedDB, idbReady = false, forceFull = false, saveT = null;
+function saveNow() {
+  clearTimeout(saveT);
+  saveT = null;
+  if (useIdb) {
+    if (!idbReady) return;
+    IDB.set("state", { DB, queue, lastSync }).catch((e) => {
+      console.warn("save", e);
+      if (e && /quota/i.test(e.name + " " + e.message)) {
+        try {
+          toast(t("full"));
+        } catch (e2) {
+        }
+      }
+    });
+    return;
+  }
   lsSet("sr_db", DB);
   lsSet("sr_queue", queue);
+}
+const saveLocal = () => {
+  clearTimeout(saveT);
+  saveT = setTimeout(saveNow, 250);
 };
+async function loadLocal() {
+  if (!useIdb) return;
+  try {
+    const st = await IDB.get("state");
+    if (st && st.DB) {
+      COLS.forEach((c) => DB[c] = st.DB[c] || {});
+      queue = st.queue || [];
+      lastSync = st.lastSync || null;
+    } else {
+      forceFull = true;
+      await IDB.set("state", { DB, queue, lastSync });
+      try {
+        localStorage.removeItem("sr_db");
+        localStorage.removeItem("sr_queue");
+      } catch (e) {
+      }
+    }
+    idbReady = true;
+    try {
+      navigator.storage && navigator.storage.persist && navigator.storage.persist();
+    } catch (e) {
+    }
+  } catch (e) {
+    console.warn("IndexedDB unavailable", e);
+    useIdb = false;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && saveT) saveNow();
+});
+window.addEventListener("pagehide", () => {
+  if (saveT) saveNow();
+});
 const list = (c) => Object.values(DB[c]).filter((x) => !x._del);
 const get = (c, id) => {
   const x = DB[c][id];
@@ -1581,10 +1662,11 @@ async function pull() {
   if (!cloud) return;
   setSync("syncing");
   try {
-    let changed = false, data;
+    let changed = false, data, full = forceFull;
     do {
       let q = cloud.from("records").select("collection,id,data,updated_at").order("updated_at").limit(1e3);
-      if (lastSync) q = q.gt("updated_at", lastSync);
+      if (lastSync && !full) q = q.gt("updated_at", lastSync);
+      full = false;
       const r0 = await q;
       if (r0.error) throw r0.error;
       data = r0.data;
@@ -1598,6 +1680,7 @@ async function pull() {
         lastSync = r.updated_at;
       }
     } while (data.length === 1e3);
+    forceFull = false;
     lsSet("sr_lastsync", lastSync);
     saveLocal();
     await pushQueue();
@@ -5813,8 +5896,11 @@ window.addEventListener("resize", (() => {
     }
   };
 })());
-render();
-if (cloudCfg) connectCloud(cloudCfg, true).then((ok) => ok && render());
+(async () => {
+  await loadLocal();
+  render();
+  if (cloudCfg) connectCloud(cloudCfg, true).then((ok) => ok && render());
+})();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {
 });
 window.__sr = { DB, applyMove, onHand, monthReport, get: () => DB };
