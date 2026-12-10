@@ -326,6 +326,11 @@ const L = {
     advanced: "إعدادات متقدمة",
     dupBarcode: "هذا الباركود مستخدم لمادة أخرى",
     dupName: "هذه المادة موجودة مسبقاً بنفس الاسم",
+    aiToday: "طلبات الذكاء الاصطناعي اليوم من هذا الجهاز",
+    aiM_invoice: "فواتير",
+    aiM_lines: "مطابقة بنود",
+    aiM_names: "ترجمة",
+    aiM_product: "صور منتجات",
     dupOpen: "فتح المادة الموجودة",
     dupAdd: "إضافة نسخة جديدة رغم ذلك",
     scanAim: "وجّه الكاميرا نحو الباركود",
@@ -506,6 +511,11 @@ const L = {
     advanced: "Advanced",
     dupBarcode: "This barcode is already used by",
     dupName: "A material with this name already exists",
+    aiToday: "AI requests today on this device",
+    aiM_invoice: "invoices",
+    aiM_lines: "line matching",
+    aiM_names: "translation",
+    aiM_product: "product photos",
     dupOpen: "Open the existing one",
     dupAdd: "Add a new one anyway",
     scanAim: "Point the camera at the barcode",
@@ -686,6 +696,11 @@ const L = {
     advanced: "Gelişmiş",
     dupBarcode: "Bu barkod başka bir malzemede kullanılıyor",
     dupName: "Bu isimde bir malzeme zaten var",
+    aiToday: "Bugün bu cihazdaki yapay zeka istekleri",
+    aiM_invoice: "faturalar",
+    aiM_lines: "kalem eşleştirme",
+    aiM_names: "çeviri",
+    aiM_product: "ürün fotoğrafları",
     dupOpen: "Mevcut malzemeyi aç",
     dupAdd: "Yine de yeni ekle",
     scanAim: "Kamerayı barkoda doğrultun",
@@ -886,7 +901,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.3.3";
+const APPV = "5.3.4";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1645,6 +1660,10 @@ function put(c, obj) {
   queue.push([c, obj.id]);
   saveLocal();
   pushSoon();
+  if (c === "materials" && !obj._del && obj.name && obj.trOf !== obj.name) {
+    clearTimeout(put.trT);
+    put.trT = setTimeout(() => trNames(), 3e3);
+  }
   return obj;
 }
 function del(c, id) {
@@ -2007,8 +2026,6 @@ const hideWa = () => {
 };
 function render() {
   setTimeout(hideWa, 0);
-  clearTimeout(render.trT);
-  render.trT = setTimeout(trNames, 4e3);
   document.documentElement.lang = lang;
   document.documentElement.dir = L[lang].dir;
   const root = $("#root");
@@ -2558,6 +2575,15 @@ async function trNames() {
         put("materials", m2);
         ch = 1;
       }
+      for (const o of part) {
+        const m2 = get("materials", o.id);
+        if (m2 && m2.name === o.name && m2.trOf !== m2.name) {
+          m2.tr = m2.tr || { ar: m2.name, en: m2.name, tr: m2.name };
+          m2.trOf = m2.name;
+          put("materials", m2);
+          ch = 1;
+        }
+      }
     }
   } catch (e) {
     trNames.wait = Date.now() + 15 * 6e4;
@@ -2585,9 +2611,23 @@ const isXml = (f) => /xml/.test(f.type || "") || /\.xml$/i.test(f.name || "");
 const buyable = () => list("materials").filter((m2) => m2.cat !== "Kitchen – products" && !list("recipes").some((r) => r.pid === m2.id));
 const invItemsAI = () => buyable().map((m2) => ({ id: m2.id, name: m2.name, unit: m2.unit, cat: m2.cat }));
 const invMapsAI = () => list("maps").filter((x) => x.mid && x.mid !== "__skip").slice(-400).map((x) => ({ sup: x.sup, name: x.name, mid: x.mid, per: x.per }));
+function aiCount() {
+  try {
+    const k = "sr_ai_" + todayStr();
+    return JSON.parse(localStorage.getItem(k) || "{}");
+  } catch (e) {
+    return {};
+  }
+}
 async function aiCall(body) {
   var _a;
   if (!aiOn()) throw new Error(t("aiOff"));
+  try {
+    const k = "sr_ai_" + todayStr(), c = aiCount(), md = (body == null ? void 0 : body.mode) || "product";
+    c[md] = (c[md] || 0) + 1;
+    localStorage.setItem(k, JSON.stringify(c));
+  } catch (e) {
+  }
   const { data, error } = await cloud.functions.invoke("read-label", { body });
   if (error) {
     let msg = t("aiFail");
@@ -5735,7 +5775,7 @@ V.settings = (el) => {
    <label>${t("drHour")}<input id="g_rh" type="number" min="0" max="23" value="${(_c = s.reportHour) != null ? _c : 9}"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t("drHourS")}</p>
    ${"Notification" in window ? `<button type="button" class="btn" id="g_nt" style="margin-bottom:14px">${Notification.permission === "granted" ? "✓ " + t("notifOk") : "🔔 " + t("notifOn")}</button>` : ""}
    <label>${t("waNum")}<input id="g_wa" inputmode="numeric" value="${esc(s.waNum || "")}" placeholder="905xxxxxxxxx"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t("waNumS")}</p>
-   <label class="chk"><input type="checkbox" id="g_ai" ${s.ai !== false ? "checked" : ""}> ${t("aiSet")}</label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t("aiSetS")}</p>
+   <label class="chk"><input type="checkbox" id="g_ai" ${s.ai !== false ? "checked" : ""}> ${t("aiSet")}</label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t("aiSetS")}</p><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t("aiToday")}: <b>${((c) => Object.values(c).reduce((a, b) => a + b, 0) + (Object.keys(c).length ? " (" + Object.entries(c).map(([k, v]) => (L[lang]["aiM_" + k] || k) + " " + v).join(" · ") + ")" : ""))(aiCount())}</b></p>
    <button class="btn p">${t("save")}</button></form></div>
   <div class="card"><h2>${t("cloud")}</h2><p class="sub">${t("cloudS")}</p><p><span class="tag ${cloud ? "t-g" : "t-m"}">${cloud ? t("connected") : t("localOnly")}</span></p>
    <form id="cf" novalidate><div class="f2"><label>${t("cloudEmail")}<input id="c_em" type="email" value="${esc(cc.email || DEF_CLOUD.email)}" autocapitalize="off"></label>
