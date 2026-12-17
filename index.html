@@ -901,7 +901,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.4.0";
+const APPV = "5.5.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1478,7 +1478,7 @@ function undoMove(id) {
   toast(t("undoDone"));
   render();
 }
-const DEF_CATS = ["Coffee & tea", "Matcha & powders", "Milk & dairy", "Syrups & sauces", "Bakery & desserts", "Fresh food", "Frozen food", "Beverages", "Packaging & disposables", "Cleaning & hygiene", "Other", "Kitchen – raw materials"];
+const DEF_CATS = ["Coffee & tea", "Matcha & powders", "Milk & dairy", "Syrups & sauces", "Bakery & desserts", "Fresh food", "Frozen food", "Beverages", "Packaging & disposables", "Cleaning & hygiene", "Other"];
 const UNITS = ["kg", "g", "L", "mL", "pcs", "pack", "box", "bottle"];
 const MOVE_PERMS = ["in", "use", "waste", "ret"];
 const $ = (s) => document.querySelector(s);
@@ -1906,16 +1906,17 @@ setInterval(() => {
 }, 6e4);
 var T3 = (a, e, r) => lang === "ar" ? a : lang === "tr" ? r : e;
 const PLUS = ["in", "adjp", "prod", "xin"];
-const LOCS = () => S().locs || [{ id: "cafe", name: "Shopresso" }, { id: "kitchen", name: "Central kitchen" }];
-let curLoc = lsGet("sr_loc", "cafe");
+const KOFF = true;
+const LOCS = () => (S().locs || [{ id: "cafe", name: "Shopresso" }, { id: "kitchen", name: "Central kitchen" }]).filter((l) => !KOFF || l.id !== "kitchen");
+let curLoc = KOFF ? "cafe" : lsGet("sr_loc", "cafe");
 const bLoc = (b) => b.loc || "cafe", mLoc = (m2) => m2.loc || "cafe";
 const isProdM = (mid) => {
   const m2 = DB.materials[mid];
-  return !!m2 && (m2.cat === "Kitchen – products" || Object.values(DB.recipes || {}).some((r) => !r._del && r.pid === mid));
+  return !KOFF && !!m2 && (m2.cat === "Kitchen – products" || Object.values(DB.recipes || {}).some((r) => !r._del && r.pid === mid));
 };
 const LB = () => list("batches").filter((b) => !isProdM(b.mid) || bLoc(b) === curLoc);
 const LM = () => list("moves").filter((m2) => !isProdM(m2.mid) || mLoc(m2) === curLoc);
-const userLocs = (u) => !u ? ["cafe"] : u.role === "admin" ? LOCS().map((l) => l.id) : u.locs && u.locs.length ? u.locs : ["cafe"];
+const userLocs = (u) => !u ? ["cafe"] : u.role === "admin" ? LOCS().map((l) => l.id) : u.locs && u.locs.filter((l) => !KOFF || l !== "kitchen").length ? u.locs.filter((l) => !KOFF || l !== "kitchen") : ["cafe"];
 const locName = (id) => {
   const l = LOCS().find((x) => x.id === id);
   return id === "cafe" ? T3("الكافيه", "Café", "Kafe") : id === "kitchen" ? T3("المطبخ المركزي", "Central kitchen", "Merkez mutfak") : l ? l.name : id;
@@ -2082,7 +2083,7 @@ function render() {
   if (!user) return renderLogin(root);
   resetIdle();
   const expCount = LB().filter((b) => b.qty > 0 && b.exp && !b.skipExp && dayDiff(b.exp) <= num(S().warnDays || 7)).length + noDateB().length;
-  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(can("prod") ? [["recipes"]] : []).concat([["prodlist"]]).concat(canPrice() ? [["kpl"]] : []).concat(can("xfer") || isAdmin() ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
+  const navs = [["home"], ["inventory"], ["expiry", expCount], ["movements"]].concat(can("inv") ? [["invoices"]] : []).concat(!KOFF && can("prod") ? [["recipes"]] : []).concat(KOFF ? [] : [["prodlist"]]).concat(!KOFF && canPrice() ? [["kpl"]] : []).concat(!KOFF && (can("xfer") || isAdmin()) ? [["xfers", list("xfers").filter((x) => x.status === "sent" && x.to === curLoc).length]] : []).concat([["reports", isAdmin() ? drPendingN(get("reports", drId(todayStr()))) : 0]].concat(isAdmin() ? [["users"], ["settings"]] : []));
   root.innerHTML = `<header class="hdr noprint"><div class="hbar">
     <div class="brand"><span class="logo icon"></span><span class="logo word"></span><span class="tagline">${t("stockroom")}<br>${esc(S().shop && S().shop !== "Shopresso" ? S().shop : "ESTD 2025")}</span></div>
     <div class="sync" id="sync" role="button" style="cursor:pointer" title="↻"></div>
@@ -2390,7 +2391,7 @@ V.home = (el) => {
   el.innerHTML = head(`${t("hello")} ${esc(user.name)}`, t("welcomeSub"), "", dt) + `<div class="actions">${acts.map(([k, l, s]) => `<button class="act ${k}" data-act="${k}"><span class="ic">${icon(k)}</span><span><b>${t(l)}</b><small>${t(s)}</small></span></button>`).join("")}
    ${can("prod") && curLoc === "kitchen" ? `<button class="act cnt" data-prod="1"><span class="ic">🍳</span><span><b>${T3("تسجيل إنتاج", "Record production", "Üretim kaydet")}</b><small>${T3("حسب الوصفة — تُخصم المواد تلقائياً", "By recipe — ingredients deducted automatically", "Reçeteye göre")}</small></span></button>` : ""}
    ${can("xfer") && curLoc === "kitchen" ? `<button class="act cnt" data-xsend="1"><span class="ic">🚚</span><span><b>${T3("إرسالية إلى الكافيه", "Dispatch to the café", "Kafeye sevk")}</b><small>${T3("المنتجات الجاهزة والمواد", "Finished products and items", "Ürünler")}</small></span></button>` : ""}
-   ${(can("xfer") || can("in")) && pendingX().length ? `<button class="act in" data-xrec="1"><span class="ic">📦</span><span><b>${T3("استلام من المطبخ", "Receive from the kitchen", "Mutfaktan teslim al")} (${pendingX().length})</b><small>${T3("إرساليات بالطريق — عدّها وأكّد", "Dispatches in transit — count and confirm", "Yoldaki sevkiyatlar")}</small></span></button>` : ""}
+   ${!KOFF && (can("xfer") || can("in")) && pendingX().length ? `<button class="act in" data-xrec="1"><span class="ic">📦</span><span><b>${T3("استلام من المطبخ", "Receive from the kitchen", "Mutfaktan teslim al")} (${pendingX().length})</b><small>${T3("إرساليات بالطريق — عدّها وأكّد", "Dispatches in transit — count and confirm", "Yoldaki sevkiyatlar")}</small></span></button>` : ""}
    ${can("inv") ? `<button class="act cnt" data-invscan="1"><span class="ic">🧾</span><span><b>${T3("فاتورة مشتريات", "Purchase invoice", "Alış faturası")}</b><small>${T3("صوّر أو ارفع PDF / XML — يدخل المخزن بالتفصيل", "Photo or PDF / XML — goes into stock line by line", "Foto veya PDF / XML — stoğa satır satır girer")}</small></span></button>` : ""}
    ${isAdmin() ? `<button class="act cnt" data-count="1"><span class="ic">${icon("cnt")}</span><span><b>${t("count")}</b><small>${t("countS")}</small></span></button>` : ""}</div>
    ${alertsHtml()}
@@ -2670,7 +2671,7 @@ const fileB64 = (f) => new Promise((res, rej) => {
 const aiCats = () => [.../* @__PURE__ */ new Set([...S().cats || DEF_CATS, ...ACATS.map((a) => a[0]).filter((c) => c !== "__skip")])];
 const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
 const isXml = (f) => /xml/.test(f.type || "") || /\.xml$/i.test(f.name || "");
-const buyable = () => list("materials").filter((m2) => m2.cat !== "Kitchen – products" && !list("recipes").some((r) => r.pid === m2.id));
+const buyable = () => list("materials").filter((m2) => KOFF || m2.cat !== "Kitchen – products" && !list("recipes").some((r) => r.pid === m2.id));
 const invItemsAI = () => buyable().map((m2) => ({ id: m2.id, name: m2.name, unit: m2.unit, cat: m2.cat }));
 const invMapsAI = () => list("maps").filter((x) => x.mid && x.mid !== "__skip").slice(-400).map((x) => ({ sup: x.sup, name: x.name, mid: x.mid, per: x.per }));
 function aiCount() {
@@ -2763,7 +2764,7 @@ function applyMaps(data) {
 const KCAT = "Kitchen – raw materials";
 function ensureKitchenCat() {
   const st = DB.settings.main;
-  if (!st || !isAdmin()) return;
+  if (KOFF || !st || !isAdmin()) return;
   const cs = st.cats || DEF_CATS;
   const add = [KCAT, "Kitchen – products"].filter((c) => !cs.includes(c));
   if (add.length) {
@@ -3288,7 +3289,7 @@ const invLocs = (v) => {
 };
 const isProdMat = (mid) => {
   const m2 = get("materials", mid);
-  return !!m2 && (m2.cat === "Kitchen – products" || list("recipes").some((r) => r.pid === mid));
+  return !KOFF && !!m2 && (m2.cat === "Kitchen – products" || list("recipes").some((r) => r.pid === mid));
 };
 const homeOf = (sup, name, mid, def) => {
   const mp = get("maps", mapKey(sup, name));
