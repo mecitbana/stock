@@ -901,7 +901,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.3.4";
+const APPV = "5.4.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1648,8 +1648,50 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => {
   if (saveT) saveNow();
 });
-const list = (c) => Object.values(DB[c]).filter((x) => !x._del);
+let ledgerDirty = true, deficits = {};
+function rebuildLedger() {
+  ledgerDirty = false;
+  const net = {}, ever = {};
+  for (const m2 of Object.values(DB.moves)) {
+    const plus = PLUS.includes(m2.type);
+    for (const [bid, q] of m2.parts || []) {
+      if (plus) ever[bid] = 1;
+      if (!m2._del) net[bid] = (net[bid] || 0) + (plus ? 1 : -1) * num(q);
+    }
+  }
+  const groups = {};
+  for (const b of Object.values(DB.batches)) {
+    b.qty = Math.round(((ever[b.id] ? 0 : num(b.init)) + (net[b.id] || 0)) * 1e6) / 1e6;
+    if (b._del) continue;
+    const k = b.mid + "|" + (isProdM(b.mid) ? bLoc(b) : "");
+    (groups[k] = groups[k] || []).push(b);
+  }
+  deficits = {};
+  for (const [k, bs] of Object.entries(groups)) {
+    let owe = 0;
+    for (const b of bs) if (b.qty < -1e-9) {
+      owe -= b.qty;
+      b.qty = 0;
+    }
+    if (owe <= 1e-9) continue;
+    for (const b of bs.filter((b2) => b2.qty > 1e-9).sort(fefo)) {
+      if (owe <= 1e-9) break;
+      const tk = Math.min(b.qty, owe);
+      b.qty = Math.round((b.qty - tk) * 1e6) / 1e6;
+      owe -= tk;
+    }
+    if (owe > 1e-6) {
+      const i = k.indexOf("|");
+      deficits[k] = { mid: k.slice(0, i), loc: k.slice(i + 1), q: Math.round(owe * 1e6) / 1e6 };
+    }
+  }
+}
+const list = (c) => {
+  if (c === "batches" && ledgerDirty) rebuildLedger();
+  return Object.values(DB[c]).filter((x) => !x._del);
+};
 const get = (c, id) => {
+  if (c === "batches" && ledgerDirty) rebuildLedger();
   const x = DB[c][id];
   return x && !x._del ? x : null;
 };
@@ -1657,6 +1699,7 @@ function put(c, obj) {
   obj.id = obj.id || uid();
   obj._u = Date.now();
   DB[c][obj.id] = obj;
+  if (c === "moves") ledgerDirty = true;
   queue.push([c, obj.id]);
   saveLocal();
   pushSoon();
@@ -1720,6 +1763,7 @@ async function pull(manual) {
         if (!cur || (r.data._u || 0) >= (cur._u || 0)) {
           DB[r.collection][r.id] = r.data;
           changed = true;
+          if (r.collection === "moves" || r.collection === "batches") ledgerDirty = true;
         }
         if (!maxTs || r.updated_at > maxTs) maxTs = r.updated_at;
       }
@@ -1733,11 +1777,12 @@ async function pull(manual) {
       }
     }
     lsSet("sr_lastsync", lastSync);
+    lsSet("sr_lastok", Date.now());
     saveLocal();
     await pushQueue();
     setSync("connected");
     if (manual) toast(T3("تم تنزيل كل البيانات ✓", "All data downloaded ✓", "Tüm veriler indirildi ✓"));
-    if (changed && (user || !((_a = vstate.login) == null ? void 0 : _a.uid))) render();
+    if ((changed || document.getElementById("al_sync")) && (user || !((_a = vstate.login) == null ? void 0 : _a.uid))) render();
   } catch (e) {
     console.warn(e);
     setSync("offline");
@@ -1882,7 +1927,11 @@ function setLoc(id) {
   render();
 }
 const batchesOf = (mid, loc) => list("batches").filter((b) => b.mid === mid && b.qty > 1e-9 && (!isProdM(mid) || bLoc(b) === (loc || curLoc)));
-const onHand = (mid, loc) => batchesOf(mid, loc).reduce((a, b) => a + b.qty, 0);
+const onHand = (mid, loc) => {
+  const pos = batchesOf(mid, loc).reduce((a, b) => a + b.qty, 0);
+  const d = deficits[mid + "|" + (isProdM(mid) ? loc || curLoc : "")];
+  return Math.round((pos - (d ? d.q : 0)) * 1e6) / 1e6;
+};
 const fefo = (a, b) => (a.exp || "9999") < (b.exp || "9999") ? -1 : (a.exp || "9999") > (b.exp || "9999") ? 1 : (a.rec || "").localeCompare(b.rec || "");
 function stockStatus(m2) {
   const q = onHand(m2.id);
@@ -2307,8 +2356,21 @@ function alertsHtml() {
     return d >= 0 && d <= w;
   }).length;
   const lo = lowMats().length;
-  return (ex ? `<div class="alert r"><span class="ai">${icon("expiry")}</span>${t("alertExpired", { n: ex })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (so ? `<div class="alert a"><span class="ai">${icon("expiry")}</span>${t("alertSoon", { n: so, d: w })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (lo ? `<div class="alert a"><span class="ai">${icon("inventory")}</span>${t("alertLow", { n: lo })}<button class="btn sm" data-go="inventory" data-low="1">${t("view")}</button></div>` : "");
+  const lok = num(lsGet("sr_lastok", 0)), off = lok && (cloud || lsGet("sr_cloud", null)) ? (Date.now() - lok) / 6e4 : 0;
+  const df = Object.values(deficits).filter((d) => get("materials", d.mid) && (!d.loc || d.loc === curLoc));
+  const offH = off >= 15 ? `<div class="alert r"><span class="ai">📡</span>${T3(`هذا الجهاز غير متصل بالسحابة منذ ${fmtAgo(off)} — حركاتك محفوظة وستُرسل تلقائياً، لكن الأرصدة لا تشمل ما سجّلته الأجهزة الأخرى`, `This device has been offline for ${fmtAgo(off)} — your entries are kept and will be sent, but stock does not include other devices' entries yet`, `Bu cihaz ${fmtAgo(off)} çevrimdışı — kayıtlarınız saklanır ve gönderilir, ama stok diğer cihazların kayıtlarını içermiyor`)}<button class="btn sm" id="al_sync">${T3("تحديث الآن", "Sync now", "Şimdi eşitle")}</button></div>` : "";
+  const dfH = df.length ? `<div class="alert a"><span class="ai">⚖️</span>${T3(`${df.length} مادة سُحب منها أكثر من المسجّل — تحتاج جرد: `, `${df.length} item(s) had more taken than recorded — need a count: `, `${df.length} üründe kayıttan fazla çıkış var — sayım gerekli: `)}${df.slice(0, 4).map((d) => esc(mName(get("materials", d.mid)))).join("، ")}${df.length > 4 ? " …" : ""}${isAdmin() ? `<button class="btn sm" data-go="count">${t("count")}</button>` : ""}</div>` : "";
+  return offH + dfH + (ex ? `<div class="alert r"><span class="ai">${icon("expiry")}</span>${t("alertExpired", { n: ex })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (so ? `<div class="alert a"><span class="ai">${icon("expiry")}</span>${t("alertSoon", { n: so, d: w })}<button class="btn sm" data-go="expiry">${t("view")}</button></div>` : "") + (lo ? `<div class="alert a"><span class="ai">${icon("inventory")}</span>${t("alertLow", { n: lo })}<button class="btn sm" data-go="inventory" data-low="1">${t("view")}</button></div>` : "");
 }
+function fmtAgo(min) {
+  return min < 60 ? Math.round(min) + " " + T3("دقيقة", "min", "dk") : min < 1440 ? Math.round(min / 60) + " " + T3("ساعة", "h", "sa") : Math.round(min / 1440) + " " + T3("يوم", "d", "gün");
+}
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "al_sync" && cloud) {
+    forceFull = false;
+    pull(true);
+  }
+});
 function bindGo(el) {
   el.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
     view = b.dataset.go;
