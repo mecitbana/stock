@@ -4374,7 +4374,7 @@ function mrPropose(name) {
     [/MINIRALLI SU/, /Uludag miniral/],
     [/SPRITE/, /Sprite/],
     [/FOCO/, /Foco/],
-    [/HONEY CAKE$/, /^Honey Cake/],
+    [/^HONEY CAKE$/, /^Honey Cake/],
     [/CHOCOLATE BLUEBERRY HONEY/, /Chocolate Blueberry Honey/],
     [/NAPOLYON PASTASI/, /Napoleon Cake/],
     [/LOTUS CHEESECAKE/, /Lotus Cheesecake/],
@@ -4438,32 +4438,147 @@ function mrSeed() {
   toast(T3(`أُنشئت ${made} وصفة — ${filled} منها بمقترح جاهز`, `${made} recipes created — ${filled} with a proposal`, `${made} reçete oluşturuldu — ${filled} öneriyle`));
   render();
 }
+const MR_READY = ["SWEETS", "Beverages", "SALATA,SANDVIC VS."];
+const READY_CATS = ["Desserts & cakes", "Bakery & desserts", "Fresh food", "Beverages", "Frozen food", "Bread"];
+const mrTok = (s) => normName(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").split(/[^a-z0-9\u0600-\u06ff]+/).filter((w) => w.length >= 4 && !["pasta", "pastasi", "cake", "keki", "cookie", "with", "sandvic", "sandviç"].includes(w));
+function mrReadyMid(name) {
+  const p = mrPropose(name);
+  if (p.length === 1 && num(p[0].qty) === 1) {
+    const m2 = get("materials", p[0].mid);
+    if (m2 && READY_CATS.includes(m2.cat)) return m2.id;
+  }
+  const tk = mrTok(name);
+  if (!tk.length) return "";
+  let best = "", sc = 0;
+  for (const m2 of list("materials")) {
+    if (!READY_CATS.includes(m2.cat)) continue;
+    const mt = mrTok(m2.name);
+    if (!mt.length) continue;
+    const eq = (a, b) => a === b || a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a));
+    const n = tk.filter((w) => mt.some((x) => eq(x, w))).length;
+    const cov = Math.min(n / tk.length, n / mt.length);
+    if (cov >= 0.6 && cov > sc) {
+      sc = cov;
+      best = m2.id;
+    }
+  }
+  return sc ? best : "";
+}
+const mrReadyCost = (r) => {
+  const m2 = r.lines && r.lines[0] && get("materials", r.lines[0].mid);
+  return m2 ? num(m2.cost) / (m2.ru === "pcs" ? num(m2.rper) || 1 : 1) : 0;
+};
+function mrSeedReady() {
+  if (!isAdmin()) return;
+  const have = new Set(list("mrecipes").map((r) => normName(r.name)));
+  let made = 0, linked = 0;
+  for (const p of MENU_ALL.filter((x) => MR_READY.includes(x.grp))) {
+    if (have.has(normName(p.name))) continue;
+    const mid = mrReadyMid(p.name);
+    put("mrecipes", { kind: "ready", name: p.name, grp: p.grp, sold: p.sold, lines: mid ? [{ mid, qty: 1 }] : [], ok: false, note: "" });
+    have.add(normName(p.name));
+    made++;
+    if (mid) linked++;
+  }
+  logAudit("ready products listed", `${made} products, ${linked} linked to stock items`);
+  toast(T3(`أُضيف ${made} منتجاً — ${linked} منها مربوط بمادة في المخزن`, `${made} products added — ${linked} linked to a stock item`, `${made} ürün eklendi — ${linked} stok kalemine bağlı`));
+  render();
+}
+function mrReadyForm(id) {
+  const src = id ? get("mrecipes", id) : null;
+  const r = src ? __spreadValues({}, src) : { kind: "ready", name: "", grp: "SWEETS", sold: 0, lines: [], ok: false, note: "" };
+  let mid = r.lines && r.lines[0] && r.lines[0].mid || "";
+  const ms = list("materials").filter((m2) => READY_CATS.includes(m2.cat)).sort(byCat);
+  const others = list("materials").filter((m2) => !READY_CATS.includes(m2.cat) && m2.cat !== PCAT).sort(byCat);
+  const pr = canPrice();
+  const draw = () => {
+    const m2 = mid ? get("materials", mid) : null;
+    const per = m2 ? m2.ru === "pcs" ? num(m2.rper) || 1 : 1 : 1;
+    modal(`<h2>🍰 ${id ? esc(r.name) : T3("منتج جاهز جديد", "New ready product", "Yeni hazır ürün")}</h2>
+   <div class="f2"><label>${T3("اسم المنتج كما في Simpra", "Product name as in Simpra", "Simpra'daki ürün adı")} *<input id="rd_n" value="${esc(r.name)}"></label><label>${T3("المجموعة", "Group", "Grup")}<input id="rd_g" value="${esc(r.grp || "")}"></label></div>
+   <label>${T3("المادة في المخزن", "Stock item", "Stok kalemi")}<select id="rd_m"><option value="">— ${T3("اختر", "Choose", "Seç")} —</option>${ms.map((x) => `<option value="${x.id}" ${x.id === mid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}${others.length ? `<optgroup label="${T3("مواد أخرى", "Other items", "Diğer")}">${others.map((x) => `<option value="${x.id}" ${x.id === mid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""}</select></label>
+   ${m2 ? `<label>${T3(`كم قطعة تُباع من ${"1 " + (m2.unit || "")} (مثلاً قالب الكيك = 12 قطعة؛ القطعة الجاهزة = 1)`, `How many sold pieces in 1 ${m2.unit || ""} (a whole cake = e.g. 12 slices; a single piece = 1)`, `1 ${m2.unit || ""} kaç satış parçası`)}<input id="rd_per" type="number" step="any" inputmode="decimal" value="${per}"></label>
+    ${pr ? `<p><b>${T3("تكلفة القطعة", "Cost per piece", "Parça maliyeti")}: ${num(m2.cost) ? mrMoney(Math.round(num(m2.cost) / per * 100) / 100) : "⚠️ " + T3("لا سعر للمادة بعد", "no price yet", "fiyat yok")}</b> <small class="sub">(${mrMoney(num(m2.cost))} ÷ ${fmt(per)})</small></p>` : ""}` : ""}
+   <label>${T3("ملاحظة", "Note", "Not")}<input id="rd_note" value="${esc(r.note || "")}"></label>
+   <label class="chk"><input type="checkbox" id="rd_ok" ${r.ok ? "checked" : ""}> ${T3("الربط صحيح (مُراجع)", "The link is correct (reviewed)", "Bağlantı doğru")}</label>
+   <div class="row" style="margin-top:12px;gap:8px">${id && isAdmin() ? `<button type="button" class="btn d" id="rd_del">${T3("حذف", "Delete", "Sil")}</button>` : ""}<span class="sp"></span><button type="button" class="btn" id="rd_cx">${T3("إلغاء", "Cancel", "İptal")}</button><button type="button" class="btn p" id="rd_sv">${T3("حفظ", "Save", "Kaydet")}</button></div>`, () => {
+      const pull2 = () => {
+        r.name = $("#rd_n").value.trim();
+        r.grp = $("#rd_g").value.trim();
+        r.note = $("#rd_note").value.trim();
+        r.ok = $("#rd_ok").checked;
+      };
+      $("#rd_m").onchange = (e) => {
+        pull2();
+        mid = e.target.value;
+        draw();
+      };
+      $("#rd_cx").onclick = closeModal;
+      const dl = $("#rd_del");
+      if (dl) dl.onclick = () => {
+        if (!confirm(T3("حذف هذا المنتج من القائمة؟", "Remove this product from the list?", "Listeden kaldırılsın mı?"))) return;
+        del("mrecipes", id);
+        logAudit("ready product removed", r.name);
+        closeModal();
+        render();
+      };
+      $("#rd_sv").onclick = () => {
+        pull2();
+        if (!r.name) return toast(T3("اكتب اسم المنتج", "Enter the product name", "Ürün adını yazın"));
+        if (r.ok && !mid) return toast(T3("اختر المادة قبل الاعتماد", "Choose the stock item first", "Önce stok kalemini seçin"));
+        if (mid) {
+          const m3 = get("materials", mid);
+          const pe = num(($("#rd_per") || {}).value) || 1;
+          if (m3 && !(m3.ru === "pcs" && num(m3.rper) === pe)) put("materials", __spreadProps(__spreadValues({}, m3), { ru: "pcs", rper: pe, ruAuto: 0 }));
+        }
+        const o = src ? __spreadValues({}, src) : { sold: 0, kind: "ready" };
+        Object.assign(o, { name: r.name, grp: r.grp, lines: mid ? [{ mid, qty: 1 }] : [], ok: r.ok, note: r.note, by: user == null ? void 0 : user.name });
+        put("mrecipes", o);
+        logAudit(id ? "ready product edited" : "ready product added", r.name);
+        closeModal();
+        toast(t("saved"));
+        render();
+      };
+    });
+  };
+  draw();
+}
 V.mrecipes = (el) => {
   if (!(can("prod") || isAdmin())) return V.home(el);
   const st = vstate, q = normName(st.q || ""), f = st.f || "", g = st.g || "";
   const pr = canPrice();
-  const all = list("mrecipes").sort((a, b) => num(b.sold) - num(a.sold) || a.name.localeCompare(b.name));
+  const K = st.k || "drink", RD2 = K === "ready";
+  const all = list("mrecipes").filter((r) => RD2 ? r.kind === "ready" : r.kind !== "ready").sort((a, b) => num(b.sold) - num(a.sold) || a.name.localeCompare(b.name));
   const grps = [...new Set(all.map((r) => r.grp || "—"))];
   const rs = all.filter((r) => (!q || normName(r.name).includes(q)) && (!f || mrState(r) === f) && (!g || (r.grp || "—") === g));
   const cnt = (k) => all.filter((r) => mrState(r) === k).length;
   const chip = (r) => {
     const s = mrState(r);
-    return s === "ok" ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#dcf3e4;color:#17663a">✓ ${T3("مُراجعة", "Reviewed", "Kontrol edildi")}</span>` : s === "draft" ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#fff1c7;color:#8a5a00">${T3("مقترحة — راجعها", "Proposed — check", "Öneri — kontrol et")}</span>` : `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#fde0dc;color:#a3261a">${T3("فارغة", "Empty", "Boş")}</span>`;
+    return s === "ok" ? `<span class="tag g">✓ ${T3("مُراجعة", "Reviewed", "Kontrol edildi")}</span>` : s === "draft" && RD2 ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#fff1c7;color:#8a5a00">${T3("مربوط — راجعه", "Linked — check", "Bağlı — kontrol")}</span>` : s === "empty" && RD2 ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#fde0dc;color:#a3261a">${T3("غير مربوط", "Not linked", "Bağlı değil")}</span>` : s === "draft" ? `<span class="tag a">${T3("مقترحة — راجعها", "Proposed — check", "Öneri — kontrol et")}</span>` : `<span class="tag r">${T3("فارغة", "Empty", "Boş")}</span>`;
   };
   const sum = (r) => (r.lines || []).map((l) => {
     const m2 = get("materials", l.mid);
     return m2 ? `${esc(mrShort(m2.name))} ${fmt(l.qty)}${mRU(m2).ru === "pcs" ? "" : mRU(m2).ru}` : "";
   }).filter(Boolean).join(" · ");
-  el.innerHTML = head("🍽️ " + t("mrecipes"), T3("لكل منتج يُباع في Simpra وصفة: المواد وكميتها لقطعة واحدة مباعة. منها نحسب تكلفة كل منتج واستهلاك المواد من المبيعات.", "Every product sold in Simpra has a recipe: the materials and amounts for ONE sold item. It gives each product's cost and the materials used by sales.", "Simpra'da satılan her ürünün reçetesi: BİR satış için malzemeler ve miktarlar.")) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">${isAdmin() && !all.length ? `<button class="btn p" id="mr_seed">✨ ${T3("أنشئ وصفة لكل منتجات المنيو", "Create a recipe for every menu product", "Tüm menü ürünleri için reçete oluştur")}</button>` : ""}${isAdmin() ? `<button class="btn" id="mr_new">+ ${T3("منتج جديد", "New product", "Yeni ürün")}</button>` : ""}<span class="sp"></span><input id="mr_q" placeholder="${T3("بحث…", "Search…", "Ara…")}" value="${esc(st.q || "")}" style="width:auto;min-width:150px"></div>
+  el.innerHTML = `<div class="row noprint" style="gap:8px;margin-bottom:10px"><button class="btn ${!RD2 ? "p" : ""}" data-mk="drink">☕ ${T3("المشروبات (وصفات)", "Drinks (recipes)", "İçecekler (reçeteler)")}</button><button class="btn ${RD2 ? "p" : ""}" data-mk="ready">🍰 ${T3("الحلويات والمنتجات الجاهزة", "Desserts & ready products", "Tatlılar ve hazır ürünler")}</button></div>` + (RD2 ? head("🍰 " + T3("الحلويات والمنتجات الجاهزة", "Desserts & ready products", "Tatlılar ve hazır ürünler"), T3("بلا وصفة: كل قطعة مباعة = قطعة من مادة في المخزن. الكيك الكامل: تكلفة القالب ÷ عدد القطع = تكلفة القطعة.", "No recipe: each sold piece = one piece of a stock item. Whole cake: cake cost ÷ slices = cost per slice.", "Reçetesiz: her satış = stok kaleminden bir parça.")) : head("🍽️ " + t("mrecipes"), T3("لكل منتج يُباع في Simpra وصفة: المواد وكميتها لقطعة واحدة مباعة. منها نحسب تكلفة كل منتج واستهلاك المواد من المبيعات.", "Every product sold in Simpra has a recipe: the materials and amounts for ONE sold item. It gives each product's cost and the materials used by sales.", "Simpra'da satılan her ürünün reçetesi: BİR satış için malzemeler ve miktarlar."))) + `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">${isAdmin() && !RD2 && !all.length ? `<button class="btn p" id="mr_seed">✨ ${T3("أنشئ وصفة لكل منتجات المنيو", "Create a recipe for every menu product", "Tüm menü ürünleri için reçete oluştur")}</button>` : ""}${isAdmin() && RD2 && !all.length ? `<button class="btn p" id="mr_seedr">✨ ${T3("أنشئ قائمة الحلويات والمنتجات الجاهزة", "Create the list of desserts & ready products", "Tatlı ve hazır ürün listesini oluştur")}</button>` : ""}${isAdmin() ? `<button class="btn" id="mr_new">+ ${T3("منتج جديد", "New product", "Yeni ürün")}</button>` : ""}<span class="sp"></span><input id="mr_q" placeholder="${T3("بحث…", "Search…", "Ara…")}" value="${esc(st.q || "")}" style="width:auto;min-width:150px"></div>
    ${all.length ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${[["", T3("الكل", "All", "Tümü"), all.length], ["draft", T3("تحتاج مراجعة", "To check", "Kontrol"), cnt("draft")], ["empty", T3("فارغة", "Empty", "Boş"), cnt("empty")], ["ok", T3("مُراجعة", "Reviewed", "Kontrol edildi"), cnt("ok")]].map(([k, lb, n]) => `<button class="btn sm ${f === k ? "p" : ""}" data-mrf="${k}">${lb} (${n})</button>`).join("")}
     <select id="mr_g" style="width:auto"><option value="">${T3("كل المجموعات", "All groups", "Tüm gruplar")}</option>${grps.map((x) => `<option ${g === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>
     <p class="sub" style="margin-top:8px">${T3(`مُراجعة ${cnt("ok")} من ${all.length} — ابدأ بالأكثر مبيعاً (أعلى القائمة).`, `${cnt("ok")} of ${all.length} reviewed — start with the best sellers (top of the list).`, `${all.length} reçeteden ${cnt("ok")} kontrol edildi.`)}</p>` : ""}</div>
-  ${all.length ? `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th>${T3("المواد لكل قطعة", "Materials per item", "Ürün başına malzeme")}</th><th class="n">${T3("مبيع 2026", "Sold 2026", "2026 satış")}</th>${pr ? `<th class="n">${T3("تكلفة المواد", "Material cost", "Malzeme maliyeti")}</th>` : ""}<th></th></tr></thead><tbody>
-   ${rs.map((r) => `<tr data-mr="${r.id}" style="cursor:pointer"><td><b>${esc(r.name)}</b><br><small class="sub">${esc(r.grp || "")}</small></td><td><small>${sum(r) || "—"}</small></td><td class="n">${fmt(num(r.sold))}</td>${pr ? `<td class="n">${(r.lines || []).length ? mrMoney(Math.round(mrCost(r) * 100) / 100) + (mrNoPrice(r) ? ' <small title="price missing">⚠️</small>' : "") : "·"}</td>` : ""}<td>${chip(r)}</td></tr>`).join("") || `<tr><td>${t("empty")}</td></tr>`}</tbody></table></div></div>` : ""}`;
+  ${all.length ? `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th>${RD2 ? T3("المادة في المخزن", "Stock item", "Stok kalemi") : T3("المواد لكل قطعة", "Materials per item", "Ürün başına malzeme")}</th><th class="n">${T3("مبيع 2026", "Sold 2026", "2026 satış")}</th>${pr ? `<th class="n">${RD2 ? T3("تكلفة القطعة", "Cost per piece", "Parça maliyeti") : T3("تكلفة المواد", "Material cost", "Malzeme maliyeti")}</th>` : ""}<th></th></tr></thead><tbody>
+   ${rs.map((r) => `<tr data-mr="${r.id}" style="cursor:pointer"><td><b>${esc(r.name)}</b><br><small class="sub">${esc(r.grp || "")}</small></td><td><small>${RD2 ? (() => {
+    const m2 = r.lines && r.lines[0] && get("materials", r.lines[0].mid);
+    return m2 ? esc(m2.name) + (m2.ru === "pcs" && num(m2.rper) > 1 ? ` · 1 ${esc(m2.unit || "")} = ${fmt(m2.rper)} ${T3("قطعة", "pcs", "adet")}` : "") : "—";
+  })() : sum(r) || "—"}</small></td><td class="n">${fmt(num(r.sold))}</td>${pr ? `<td class="n">${(r.lines || []).length ? mrMoney(Math.round((RD2 ? mrReadyCost(r) : mrCost(r)) * 100) / 100) + (mrNoPrice(r) ? ' <small title="price missing">⚠️</small>' : "") : "·"}</td>` : ""}<td>${chip(r)}</td></tr>`).join("") || `<tr><td>${t("empty")}</td></tr>`}</tbody></table></div></div>` : ""}`;
   const sb = $("#mr_seed");
   if (sb) sb.onclick = mrSeed;
+  const sr = $("#mr_seedr");
+  if (sr) sr.onclick = mrSeedReady;
   const nb = $("#mr_new");
-  if (nb) nb.onclick = () => mrForm(null);
+  if (nb) nb.onclick = () => RD2 ? mrReadyForm(null) : mrForm(null);
+  el.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => {
+    vstate = { k: b.dataset.mk };
+    render();
+  });
   $("#mr_q").oninput = (e) => {
     vstate.q = e.target.value;
     clearTimeout(V.mrecipes.t);
@@ -4485,7 +4600,7 @@ V.mrecipes = (el) => {
     vstate.g = e.target.value;
     render();
   };
-  el.querySelectorAll("[data-mr]").forEach((tr) => tr.onclick = () => mrForm(tr.dataset.mr));
+  el.querySelectorAll("[data-mr]").forEach((tr) => tr.onclick = () => RD2 ? mrReadyForm(tr.dataset.mr) : mrForm(tr.dataset.mr));
 };
 function mrForm(id) {
   const src = id ? get("mrecipes", id) : null;
