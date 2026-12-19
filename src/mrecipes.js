@@ -4,7 +4,10 @@
    (e.g. milk: stock unit pcs = 1 L carton, recipe unit ml, rper 1000). Cost per item = Σ qty × cost / rper.
    Stored in collection 'mrecipes' (separate from the old central-kitchen 'recipes'). */
 const MENU_TXT=`@@MENU@@`;
-const MENU_LIST=(()=>{let g='';const out=[];for(const ln of MENU_TXT.split('\n')){const s=ln.trim();if(!s)continue;if(s[0]==='#'){g=s.slice(1);continue}const [n,q]=s.split('^');out.push({name:n.trim(),grp:g,sold:num(q)})}return out})();
+/* only drinks prepared at the bar get a recipe; add-ons (EKSTRA), desserts, bottled drinks, food and retail beans are bought ready and leave stock one by one */
+const MR_DRINKS=['MATCHA','SICAK KAHVELER','SOGUK KAHVELER','POUR-OVER V60','CAY VS.','BITKI CAYLAR RONNEFELDT',"SMOOTHIE'LER",'GINGER BREAD COLLECTION'];
+const MENU_ALL=(()=>{let g='';const out=[];for(const ln of MENU_TXT.split('\n')){const s=ln.trim();if(!s)continue;if(s[0]==='#'){g=s.slice(1);continue}const [n,q]=s.split('^');out.push({name:n.trim(),grp:g,sold:num(q)})}return out})();
+const MENU_LIST=MENU_ALL.filter(p=>MR_DRINKS.includes(p.grp));
 const RUNITS=['g','ml','pcs'];
 /* recipe unit of a material, guessed from its stock unit and name when not set */
 function ruGuess(m){const u=String(m.unit||'').toLowerCase(),n=String(m.name||'');
