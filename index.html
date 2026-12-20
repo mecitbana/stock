@@ -4599,7 +4599,8 @@ function mrComputeCons(sold) {
   return { est, rev, mrev, byMaterial, prods: prods.sort((a, b) => b.amount - a.amount), unmatched: unmatched.sort((a, b) => num(b.amount) - num(a.amount)) };
 }
 function mrFlag(p) {
-  return p.okCost ? null : p.pct > 0.45 ? ["r", T3("تكلفة عالية جداً — راجع الوصفة", "Very high cost — check the recipe", "Çok yüksek maliyet")] : p.pct > 0 && p.pct < 0.08 ? ["a", T3("تكلفة منخفضة جداً — هل الوصفة ناقصة؟", "Very low cost — recipe incomplete?", "Çok düşük maliyet")] : null;
+  const hi = p.kind === "ready" ? 0.7 : 0.45, lo = p.kind === "ready" ? 0.15 : 0.08;
+  return p.okCost ? null : p.pct > hi ? ["r", T3("تكلفة عالية جداً — راجع الوصفة", "Very high cost — check the recipe", "Çok yüksek maliyet")] : p.pct < lo ? ["a", T3("تكلفة منخفضة جداً — هل الوصفة ناقصة؟", "Very low cost — recipe incomplete?", "Çok düşük maliyet")] : null;
 }
 async function mrCons(el) {
   if (!isAdmin()) return V.home(el);
@@ -4649,7 +4650,7 @@ async function mrCons(el) {
    ${kpi(T3("المبيعات (شامل الضريبة)", "Sales (incl. VAT)", "Satış (KDV dahil)"), mrMoney(Math.round(c.rev)), `${sold.daysWithSales} ${T3("يوم", "days", "gün")}`)}
    ${kpi(T3("تكلفة المواد التقديرية", "Estimated material cost", "Tahmini malzeme maliyeti"), mrMoney(Math.round(c.est)), T3(`${(pct2 * 100).toFixed(1)}% من المبيعات بدون ضريبة`, `${(pct2 * 100).toFixed(1)}% of sales excl. VAT`, `KDV hariç satışın %${(pct2 * 100).toFixed(1)}`))}
    ${kpi(T3("المبيعات المغطّاة بوصفات", "Sales covered by recipes", "Reçeteyle kapsanan satış"), (cover * 100).toFixed(0) + "%", T3(`${un.length} منتجاً بلا وصفة`, `${un.length} products without a recipe`, `${un.length} ürün reçetesiz`))}
-   ${kpi(T3("تكلفة غير منطقية", "Unreasonable costs", "Mantıksız maliyet"), flagged.length, T3("أعلى من 45% أو أقل من 8% من السعر", "above 45% or below 8% of price", "fiyatın %45 üstü / %8 altı"))}</div>
+   ${kpi(T3("تكلفة غير منطقية", "Unreasonable costs", "Mantıksız maliyet"), flagged.length, T3("مشروبات: فوق 45% أو تحت 8% · جاهزة: فوق 70% أو تحت 15%", "Drinks: above 45% or below 8% · ready: above 70% or below 15%", "İçecek %45/%8 · hazır %70/%15"))}</div>
    ${flagged.length ? `<div class="card"><h3>⚠️ ${T3("تكلفة غير منطقية — راجع هذه الوصفات", "Unreasonable cost — check these recipes", "Mantıksız maliyet")}</h3><div class="scroll"><table class="stack"><thead><tr><th>${T3("المنتج", "Product", "Ürün")}</th><th class="n">${T3("متوسط السعر", "Avg price", "Ort. fiyat")}</th><th class="n">${T3("تكلفة القطعة", "Cost / item", "Birim maliyet")}</th><th class="n">%</th><th></th></tr></thead><tbody>${flagged.map((p) => {
     const f = mrFlag(p);
     return `<tr data-mr="${p.id}" data-kind="${p.kind}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td class="n">${mrMoney(Math.round(p.avgPrice))}</td><td class="n">${mrMoney(Math.round(p.unitCost * 100) / 100)}</td><td class="n">${(p.pct * 100).toFixed(0)}%</td><td>${pill(f[0], f[1])}</td></tr>`;
