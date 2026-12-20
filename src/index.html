@@ -1856,9 +1856,9 @@ function mrReadyMid(name){const p=mrPropose(name);if(p.length===1&&num(p[0].qty)
   return sc?best:''}
 const mrReadyCost=r=>{const m=r.lines&&r.lines[0]&&get('materials',r.lines[0].mid);return m?num(m.cost)/(m.ru==='pcs'?num(m.rper)||1:1):0};
 function mrSeedReady(){if(!isAdmin())return;
-  const have=new Set(list('mrecipes').map(r=>normName(r.name)));let made=0,linked=0;
-  for(const p of MENU_ALL.filter(x=>MR_READY.includes(x.grp))){if(have.has(normName(p.name)))continue;const mid=mrReadyMid(p.name);
-    put('mrecipes',{kind:'ready',name:p.name,grp:p.grp,sold:p.sold,lines:mid?[{mid,qty:1}]:[],ok:false,note:''});have.add(normName(p.name));made++;if(mid)linked++}
+  const have=new Set(list('mrecipes').map(r=>mrKey(r.name)));let made=0,linked=0;
+  for(const p of MENU_ALL.filter(x=>MR_READY.includes(x.grp))){if(have.has(mrKey(p.name)))continue;const mid=mrReadyMid(p.name);
+    put('mrecipes',{kind:'ready',name:p.name,grp:p.grp,sold:p.sold,lines:mid?[{mid,qty:1}]:[],ok:false,note:''});have.add(mrKey(p.name));made++;if(mid)linked++}
   logAudit('ready products listed',`${made} products, ${linked} linked to stock items`);
   toast(T3(`أُضيف ${made} منتجاً — ${linked} منها مربوط بمادة في المخزن`,`${made} products added — ${linked} linked to a stock item`,`${made} ürün eklendi — ${linked} stok kalemine bağlı`));render()}
 function mrReadyForm(id){const src=id?get('mrecipes',id):null;const r=src?{...src}:{kind:'ready',name:'',grp:'SWEETS',sold:0,lines:[],ok:false,note:''};
@@ -1869,16 +1869,17 @@ function mrReadyForm(id){const src=id?get('mrecipes',id):null;const r=src?{...sr
    <label>${T3('المادة في المخزن','Stock item','Stok kalemi')}<select id="rd_m"><option value="">— ${T3('اختر','Choose','Seç')} —</option>${ms.map(x=>`<option value="${x.id}" ${x.id===mid?'selected':''}>${esc(x.name)}</option>`).join('')}${others.length?`<optgroup label="${T3('مواد أخرى','Other items','Diğer')}">${others.map(x=>`<option value="${x.id}" ${x.id===mid?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`:''}</select></label>
    ${m?`<label>${T3(`كم قطعة تُباع من ${'1 '+(m.unit||'')} (مثلاً قالب الكيك = 12 قطعة؛ القطعة الجاهزة = 1)`,`How many sold pieces in 1 ${m.unit||''} (a whole cake = e.g. 12 slices; a single piece = 1)`,`1 ${m.unit||''} kaç satış parçası`)}<input id="rd_per" type="number" step="any" inputmode="decimal" value="${per}"></label>
     ${pr?`<p><b>${T3('تكلفة القطعة','Cost per piece','Parça maliyeti')}: ${num(m.cost)?mrMoney(Math.round(num(m.cost)/per*100)/100):'⚠️ '+T3('لا سعر للمادة بعد','no price yet','fiyat yok')}</b> <small class="sub">(${mrMoney(num(m.cost))} ÷ ${fmt(per)})</small></p>`:''}`:''}
+   <label>${T3('أسماء أخرى لنفس المنتج في Simpra (افصل بينها بفاصلة)','Other names of the same product in Simpra (comma-separated)','Simpra\'daki diğer adlar (virgülle)')}<input id="rd_al" value="${esc(mrAliases(r).join(', '))}"></label>
    <label>${T3('ملاحظة','Note','Not')}<input id="rd_note" value="${esc(r.note||'')}"></label>
    <label class="chk"><input type="checkbox" id="rd_ok" ${r.ok?'checked':''}> ${T3('الربط صحيح (مُراجع)','The link is correct (reviewed)','Bağlantı doğru')}</label>
    <div class="row" style="margin-top:12px;gap:8px">${id&&isAdmin()?`<button type="button" class="btn d" id="rd_del">${T3('حذف','Delete','Sil')}</button>`:''}<span class="sp"></span><button type="button" class="btn" id="rd_cx">${T3('إلغاء','Cancel','İptal')}</button><button type="button" class="btn p" id="rd_sv">${T3('حفظ','Save','Kaydet')}</button></div>`,()=>{
-    const pull=()=>{r.name=$('#rd_n').value.trim();r.grp=$('#rd_g').value.trim();r.note=$('#rd_note').value.trim();r.ok=$('#rd_ok').checked};
+    const pull=()=>{r.name=$('#rd_n').value.trim();r.grp=$('#rd_g').value.trim();r.note=$('#rd_note').value.trim();r.ok=$('#rd_ok').checked;r.alias=$('#rd_al').value.split(',').map(x=>x.trim()).filter(Boolean)};
     $('#rd_m').onchange=e=>{pull();mid=e.target.value;draw()};$('#rd_cx').onclick=closeModal;
     const dl=$('#rd_del');if(dl)dl.onclick=()=>{if(!confirm(T3('حذف هذا المنتج من القائمة؟','Remove this product from the list?','Listeden kaldırılsın mı?')))return;del('mrecipes',id);logAudit('ready product removed',r.name);closeModal();render()};
     $('#rd_sv').onclick=()=>{pull();if(!r.name)return toast(T3('اكتب اسم المنتج','Enter the product name','Ürün adını yazın'));
       if(r.ok&&!mid)return toast(T3('اختر المادة قبل الاعتماد','Choose the stock item first','Önce stok kalemini seçin'));
       if(mid){const m=get('materials',mid);const pe=num(($('#rd_per')||{}).value)||1;if(m&&!(m.ru==='pcs'&&num(m.rper)===pe))put('materials',{...m,ru:'pcs',rper:pe,ruAuto:0})}
-      const o=src?{...src}:{sold:0,kind:'ready'};Object.assign(o,{name:r.name,grp:r.grp,lines:mid?[{mid,qty:1}]:[],ok:r.ok,note:r.note,by:user?.name});put('mrecipes',o);logAudit(id?'ready product edited':'ready product added',r.name);closeModal();toast(t('saved'));render()}})};
+      const o=src?{...src}:{sold:0,kind:'ready'};Object.assign(o,{name:r.name,grp:r.grp,lines:mid?[{mid,qty:1}]:[],ok:r.ok,note:r.note,alias:r.alias||[],by:user?.name});put('mrecipes',o);logAudit(id?'ready product edited':'ready product added',r.name);closeModal();toast(t('saved'));render()}})};
   draw()}
 
 function mrTabs(K){const b=(k,t)=>`<button class="btn ${K===k?'p':''}" data-mk="${k}">${t}</button>`;return b('drink','☕ '+T3('المشروبات (وصفات)','Drinks (recipes)','İçecekler (reçeteler)'))+b('ready','🍰 '+T3('الحلويات والمنتجات الجاهزة','Desserts & ready products','Tatlılar ve hazır ürünler'))+(isAdmin()?b('cons','📊 '+T3('الاستهلاك من المبيعات','Consumption from sales','Satışlardan tüketim')):'')}
@@ -1889,19 +1890,21 @@ async function salesApi(path,opt={}){if(!cloud)throw new Error(T3('المخزن 
   const r=await fetch(SALES_API+path,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token,...(opt.headers||{})}});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const MR_VAT=0.10; /* café sales in Simpra include 10% KDV */
+const mrKey=s=>String(s||'').replace(/[İIı]/g,'i').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\u0600-\u06ff]+/g,'');
+const mrAliases=r=>Array.isArray(r.alias)?r.alias:String(r.alias||'').split(',').map(x=>x.trim()).filter(Boolean);
 function mrComputeCons(sold){
-  const map=new Map();for(const r of list('mrecipes'))map.set(normName(r.name),r);
+  const map=new Map();for(const r of list('mrecipes')){map.set(mrKey(r.name),r);for(const a of mrAliases(r))if(!map.has(mrKey(a)))map.set(mrKey(a),r)}
   const mats={},prods=[],unmatched=[];let est=0,rev=0,mrev=0;
-  for(const p of sold.products){rev+=num(p.amount);const r=map.get(normName(p.name));
+  for(const p of sold.products){rev+=num(p.amount);const r=map.get(mrKey(p.name));
     if(!r||!(r.lines||[]).length){unmatched.push({name:p.name,qty:p.qty,amount:p.amount,extra:p.extra,hasRecipe:!!r});continue}
     mrev+=num(p.amount);let unit=0;
     for(const l of r.lines){const m=get('materials',l.mid);if(!m)continue;const u=mRU(m);const q=num(l.qty)*num(p.qty);const c=q*num(m.cost)/(u.rper||1);
       const k=m.id;mats[k]=mats[k]||{id:k,name:m.name,ru:u.ru,rper:u.rper,unit:m.unit||'',qty:0,cost:0};mats[k].qty+=q;mats[k].cost+=c;unit+=num(l.qty)*num(m.cost)/(u.rper||1)}
     est+=unit*num(p.qty);const avg=p.qty?num(p.amount)/p.qty:0;const net=avg/(1+MR_VAT);
-    prods.push({name:r.name,kind:r.kind||'drink',id:r.id,sold:p.qty,amount:num(p.amount),unitCost:unit,avgPrice:avg,pct:net>0?unit/net:0})}
+    prods.push({name:r.name,okCost:!!r.okCost,kind:r.kind||'drink',id:r.id,sold:p.qty,amount:num(p.amount),unitCost:unit,avgPrice:avg,pct:net>0?unit/net:0})}
   const byMaterial=Object.values(mats).map(m=>({...m,stock:m.qty/(m.rper||1)})).sort((a,b)=>b.cost-a.cost);
   return{est,rev,mrev,byMaterial,prods:prods.sort((a,b)=>b.amount-a.amount),unmatched:unmatched.sort((a,b)=>num(b.amount)-num(a.amount))}}
-function mrFlag(p){return p.pct>0.45?['r',T3('تكلفة عالية جداً — راجع الوصفة','Very high cost — check the recipe','Çok yüksek maliyet')]:p.pct>0&&p.pct<0.08?['a',T3('تكلفة منخفضة جداً — هل الوصفة ناقصة؟','Very low cost — recipe incomplete?','Çok düşük maliyet')]:null}
+function mrFlag(p){return p.okCost?null:p.pct>0.45?['r',T3('تكلفة عالية جداً — راجع الوصفة','Very high cost — check the recipe','Çok yüksek maliyet')]:p.pct>0&&p.pct<0.08?['a',T3('تكلفة منخفضة جداً — هل الوصفة ناقصة؟','Very low cost — recipe incomplete?','Çok düşük maliyet')]:null}
 async function mrCons(el){
   if(!isAdmin())return V.home(el);
   const st=vstate;const now=new Date();const cur=now.toISOString().slice(0,7);const m=st.m||cur;
@@ -1930,7 +1933,7 @@ async function mrCons(el){
    <p class="sub" id="mc_sent"></p>`;
   bind();
   el.querySelectorAll('[data-mr]').forEach(tr=>tr.onclick=()=>tr.dataset.kind==='ready'?mrReadyForm(tr.dataset.mr):mrForm(tr.dataset.mr));
-  el.querySelectorAll('[data-new]').forEach(tr=>tr.onclick=()=>{const n=tr.dataset.new;const ex=list('mrecipes').find(r=>normName(r.name)===normName(n));if(ex)return ex.kind==='ready'?mrReadyForm(ex.id):mrForm(ex.id);const id=put('mrecipes',{name:n,grp:'',sold:0,lines:[],ok:false,note:''}).id;logAudit('menu recipe added',n);mrForm(id)});
+  el.querySelectorAll('[data-new]').forEach(tr=>tr.onclick=()=>{const n=tr.dataset.new;const ex=list('mrecipes').find(r=>mrKey(r.name)===mrKey(n)||mrAliases(r).some(a=>mrKey(a)===mrKey(n)));if(ex)return ex.kind==='ready'?mrReadyForm(ex.id):mrForm(ex.id);const id=put('mrecipes',{name:n,grp:'',sold:0,lines:[],ok:false,note:''}).id;logAudit('menu recipe added',n);mrForm(id)});
   try{await salesApi('/cogs/'+m,{method:'PUT',body:JSON.stringify({estCost:c.est,revenue:c.rev,matchedRevenue:c.mrev,from,to,
     byMaterial:c.byMaterial.map(x=>({name:x.name,qty:Math.round(x.qty*100)/100,ru:x.ru,stock:Math.round(x.stock*1000)/1000,unit:x.unit,cost:Math.round(x.cost*100)/100})),
     byProduct:c.prods.map(p=>({name:p.name,sold:p.sold,amount:p.amount,unitCost:Math.round(p.unitCost*100)/100})),unmatched:c.unmatched.slice(0,200)})});
@@ -1973,10 +1976,12 @@ function mrForm(id){
      <button type="button" class="btn sm d" data-x="${i}">✕</button></div>${m&&u?`<div class="sub" style="margin:-4px 0 8px;font-size:12px">1 ${esc(m.unit||'')} = ${fmt(u.rper)} ${esc(u.ru)}${m.ruAuto?' · '+T3('تقدير تلقائي — صحّحه من بطاقة المادة إن لزم','auto estimate — fix it on the material card if needed','otomatik tahmin'):''}</div>`:''}`}).join('')}</div>
    <button type="button" class="btn sm" id="mr_add">+ ${T3('إضافة مادة','Add material','Malzeme ekle')}</button>
    ${pr?`<p style="margin-top:12px"><b>${T3('تكلفة المواد للقطعة','Material cost per item','Ürün başına malzeme maliyeti')}: ${mrMoney(Math.round(tot*100)/100)}</b>${mrNoPrice(r)?` <small class="sub">⚠️ ${T3('بعض المواد بلا سعر بعد','some materials have no price yet','bazı malzemelerin fiyatı yok')}</small>`:''}</p>`:''}
+   <label>${T3('أسماء أخرى لنفس المنتج في Simpra (افصل بينها بفاصلة)','Other names of the same product in Simpra (comma-separated)','Simpra\'daki diğer adlar (virgülle)')}<input id="mr_al" value="${esc(mrAliases(r).join(', '))}"></label>
    <label>${T3('ملاحظة','Note','Not')}<input id="mr_note" value="${esc(r.note||'')}"></label>
+   <label class="chk"><input type="checkbox" id="mr_oc" ${r.okCost?'checked':''}> ${T3('التكلفة مقبولة — لا تنبّه عن هذا المنتج','Cost is fine — do not flag this product','Maliyet uygun — uyarma')}</label>
    <label class="chk"><input type="checkbox" id="mr_ok" ${r.ok?'checked':''}> ${T3('الوصفة صحيحة (مُراجعة)','The recipe is correct (reviewed)','Reçete doğru (kontrol edildi)')}</label>
    <div class="row" style="margin-top:12px;gap:8px">${id&&isAdmin()?`<button type="button" class="btn d" id="mr_del">${T3('حذف','Delete','Sil')}</button>`:''}<span class="sp"></span><button type="button" class="btn" id="mr_cx">${T3('إلغاء','Cancel','İptal')}</button><button type="button" class="btn p" id="mr_sv">${T3('حفظ','Save','Kaydet')}</button></div>`,()=>{
-    const pull=()=>{r.name=$('#mr_n').value.trim();r.grp=$('#mr_gr').value.trim();r.note=$('#mr_note').value.trim();r.ok=$('#mr_ok').checked;
+    const pull=()=>{r.name=$('#mr_n').value.trim();r.grp=$('#mr_gr').value.trim();r.note=$('#mr_note').value.trim();r.ok=$('#mr_ok').checked;r.alias=$('#mr_al').value.split(',').map(x=>x.trim()).filter(Boolean);r.okCost=$('#mr_oc').checked;
       document.querySelectorAll('#mr_ls [data-i]').forEach(x=>{const l=r.lines[+x.dataset.i];if(!l)return;if(x.dataset.k==='mid')l.mid=x.value;else l.qty=num(x.value)})};
     document.querySelectorAll('#mr_ls select[data-i]').forEach(s=>s.onchange=()=>{pull();draw()});
     document.querySelectorAll('#mr_ls input[data-i]').forEach(s=>s.onchange=()=>{pull();draw()});
@@ -1987,7 +1992,7 @@ function mrForm(id){
     $('#mr_sv').onclick=()=>{pull();if(!r.name)return toast(T3('اكتب اسم المنتج','Enter the product name','Ürün adını yazın'));
       const lines=r.lines.filter(l=>l.mid&&num(l.qty)>0).map(l=>({mid:l.mid,qty:num(l.qty)}));
       if(r.ok&&!lines.length)return toast(T3('أضف مادة واحدة على الأقل قبل اعتماد الوصفة','Add at least one material before marking it reviewed','En az bir malzeme ekleyin'));
-      const o=src?{...src}:{sold:0};Object.assign(o,{name:r.name,grp:r.grp,lines,ok:r.ok,note:r.note,by:user?.name});put('mrecipes',o);logAudit(id?'menu recipe edited':'menu recipe added',r.name);closeModal();toast(t('saved'));render()}})};
+      const o=src?{...src}:{sold:0};Object.assign(o,{name:r.name,grp:r.grp,lines,ok:r.ok,note:r.note,alias:r.alias||[],okCost:!!r.okCost,by:user?.name});put('mrecipes',o);logAudit(id?'menu recipe edited':'menu recipe added',r.name);closeModal();toast(t('saved'));render()}})};
   draw()}
 
 function recipeForm(id){
