@@ -1905,6 +1905,20 @@ function mrComputeCons(sold){
   const byMaterial=Object.values(mats).map(m=>({...m,stock:m.qty/(m.rper||1)})).sort((a,b)=>b.cost-a.cost);
   return{est,rev,mrev,byMaterial,prods:prods.sort((a,b)=>b.amount-a.amount),unmatched:unmatched.sort((a,b)=>num(b.amount)-num(a.amount))}}
 function mrFlag(p){const hi=p.kind==='ready'?0.70:0.45,lo=p.kind==='ready'?0.15:0.08;return p.okCost?null:p.pct>hi?['r',T3('تكلفة عالية جداً — راجع الوصفة','Very high cost — check the recipe','Çok yüksek maliyet')]:p.pct<lo?['a',T3('تكلفة منخفضة جداً — هل الوصفة ناقصة؟','Very low cost — recipe incomplete?','Çok düşük maliyet')]:null}
+
+/* the month's material cost, sent to the finance program */
+function mrSendCogs(m,from,to,c){return salesApi('/cogs/'+m,{method:'PUT',body:JSON.stringify({estCost:c.est,revenue:c.rev,matchedRevenue:c.mrev,from,to,
+    byMaterial:c.byMaterial.map(x=>({name:x.name,qty:Math.round(x.qty*100)/100,ru:x.ru,stock:Math.round(x.stock*1000)/1000,unit:x.unit,cost:Math.round(x.cost*100)/100})),
+    byProduct:c.prods.map(p=>({name:p.name,sold:p.sold,amount:p.amount,unitCost:Math.round(p.unitCost*100)/100})),unmatched:c.unmatched.slice(0,200)})})}
+/* once a day, on any device connected to the cloud: recalculate this month (and, in the first days of a month, the month before) and send it */
+async function mrAutoCogs(){try{
+  if(!cloud||!list('mrecipes').length)return;const d=new Date(Date.now()+3*3600e3);const day=d.toISOString().slice(0,10);
+  if(lsGet('sr_cogs_day',null)===day)return;
+  const months=[day.slice(0,7)];if(+day.slice(8,10)<=3){const p=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1));months.unshift(p.toISOString().slice(0,7))}
+  for(const m of months){const last=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).toISOString().slice(0,10);const from=m+'-01',to=last<day?last:day;
+    const sold=await salesApi(`/sold?from=${from}&to=${to}`);await mrSendCogs(m,from,to,mrComputeCons(sold))}
+  lsSet('sr_cogs_day',day)}catch(e){console.warn('auto cost',e)}}
+setTimeout(mrAutoCogs,90e3);setInterval(mrAutoCogs,3*3600e3);
 async function mrCons(el){
   if(!isAdmin())return V.home(el);
   const st=vstate;const now=new Date();const cur=now.toISOString().slice(0,7);const m=st.m||cur;
@@ -1934,9 +1948,7 @@ async function mrCons(el){
   bind();
   el.querySelectorAll('[data-mr]').forEach(tr=>tr.onclick=()=>tr.dataset.kind==='ready'?mrReadyForm(tr.dataset.mr):mrForm(tr.dataset.mr));
   el.querySelectorAll('[data-new]').forEach(tr=>tr.onclick=()=>{const n=tr.dataset.new;const ex=list('mrecipes').find(r=>mrKey(r.name)===mrKey(n)||mrAliases(r).some(a=>mrKey(a)===mrKey(n)));if(ex)return ex.kind==='ready'?mrReadyForm(ex.id):mrForm(ex.id);const id=put('mrecipes',{name:n,grp:'',sold:0,lines:[],ok:false,note:''}).id;logAudit('menu recipe added',n);mrForm(id)});
-  try{await salesApi('/cogs/'+m,{method:'PUT',body:JSON.stringify({estCost:c.est,revenue:c.rev,matchedRevenue:c.mrev,from,to,
-    byMaterial:c.byMaterial.map(x=>({name:x.name,qty:Math.round(x.qty*100)/100,ru:x.ru,stock:Math.round(x.stock*1000)/1000,unit:x.unit,cost:Math.round(x.cost*100)/100})),
-    byProduct:c.prods.map(p=>({name:p.name,sold:p.sold,amount:p.amount,unitCost:Math.round(p.unitCost*100)/100})),unmatched:c.unmatched.slice(0,200)})});
+  try{await mrSendCogs(m,from,to,c);
     const s=$('#mc_sent');if(s)s.textContent='✓ '+T3('أُرسلت التكلفة إلى برنامج المالية','Cost sent to the finance program','Maliyet finans programına gönderildi')}catch(e){const s=$('#mc_sent');if(s)s.textContent='⚠️ '+T3('لم تُرسل إلى المالية','Not sent to finance','Finansa gönderilmedi')+': '+e.message}}
 
 V.mrecipes=el=>{if(!(can('prod')||isAdmin()))return V.home(el);if(vstate.k==='cons')return mrCons(el);

@@ -4602,6 +4602,42 @@ function mrFlag(p) {
   const hi = p.kind === "ready" ? 0.7 : 0.45, lo = p.kind === "ready" ? 0.15 : 0.08;
   return p.okCost ? null : p.pct > hi ? ["r", T3("تكلفة عالية جداً — راجع الوصفة", "Very high cost — check the recipe", "Çok yüksek maliyet")] : p.pct < lo ? ["a", T3("تكلفة منخفضة جداً — هل الوصفة ناقصة؟", "Very low cost — recipe incomplete?", "Çok düşük maliyet")] : null;
 }
+function mrSendCogs(m2, from, to, c) {
+  return salesApi("/cogs/" + m2, { method: "PUT", body: JSON.stringify({
+    estCost: c.est,
+    revenue: c.rev,
+    matchedRevenue: c.mrev,
+    from,
+    to,
+    byMaterial: c.byMaterial.map((x) => ({ name: x.name, qty: Math.round(x.qty * 100) / 100, ru: x.ru, stock: Math.round(x.stock * 1e3) / 1e3, unit: x.unit, cost: Math.round(x.cost * 100) / 100 })),
+    byProduct: c.prods.map((p) => ({ name: p.name, sold: p.sold, amount: p.amount, unitCost: Math.round(p.unitCost * 100) / 100 })),
+    unmatched: c.unmatched.slice(0, 200)
+  }) });
+}
+async function mrAutoCogs() {
+  try {
+    if (!cloud || !list("mrecipes").length) return;
+    const d = new Date(Date.now() + 3 * 36e5);
+    const day = d.toISOString().slice(0, 10);
+    if (lsGet("sr_cogs_day", null) === day) return;
+    const months = [day.slice(0, 7)];
+    if (+day.slice(8, 10) <= 3) {
+      const p = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
+      months.unshift(p.toISOString().slice(0, 7));
+    }
+    for (const m2 of months) {
+      const last = new Date(Date.UTC(+m2.slice(0, 4), +m2.slice(5, 7), 0)).toISOString().slice(0, 10);
+      const from = m2 + "-01", to = last < day ? last : day;
+      const sold = await salesApi(`/sold?from=${from}&to=${to}`);
+      await mrSendCogs(m2, from, to, mrComputeCons(sold));
+    }
+    lsSet("sr_cogs_day", day);
+  } catch (e) {
+    console.warn("auto cost", e);
+  }
+}
+setTimeout(mrAutoCogs, 9e4);
+setInterval(mrAutoCogs, 3 * 36e5);
 async function mrCons(el) {
   if (!isAdmin()) return V.home(el);
   const st = vstate;
@@ -4671,16 +4707,7 @@ async function mrCons(el) {
     mrForm(id);
   });
   try {
-    await salesApi("/cogs/" + m2, { method: "PUT", body: JSON.stringify({
-      estCost: c.est,
-      revenue: c.rev,
-      matchedRevenue: c.mrev,
-      from,
-      to,
-      byMaterial: c.byMaterial.map((x) => ({ name: x.name, qty: Math.round(x.qty * 100) / 100, ru: x.ru, stock: Math.round(x.stock * 1e3) / 1e3, unit: x.unit, cost: Math.round(x.cost * 100) / 100 })),
-      byProduct: c.prods.map((p) => ({ name: p.name, sold: p.sold, amount: p.amount, unitCost: Math.round(p.unitCost * 100) / 100 })),
-      unmatched: c.unmatched.slice(0, 200)
-    }) });
+    await mrSendCogs(m2, from, to, c);
     const s = $("#mc_sent");
     if (s) s.textContent = "✓ " + T3("أُرسلت التكلفة إلى برنامج المالية", "Cost sent to the finance program", "Maliyet finans programına gönderildi");
   } catch (e) {
