@@ -340,7 +340,7 @@ Object.assign(L.tr,{trackDate:'Takip başlangıç tarihi',trackDateS:'Mevcut mik
 Object.assign(L.ar,{inv:'الفاتورة',invNone:'بدون فاتورة',invNew:'+ فاتورة جديدة',invNo:'رقم الفاتورة',supplier:'المورّد',invPhoto:'صورة الفاتورة',invAdd:'إضافة صورة',invNeedCloud:'رفع صورة الفاتورة يحتاج اتصالاً بالسحابة',invUp:'جارٍ رفع صورة الفاتورة…',invs:'الفواتير',invItems:'المنتجات المستلمة',unitPrice:'سعر الوحدة (اختياري)',invView:'عرض الفاتورة',invLinked:'سيُربط هذا الاستلام بالفاتورة',invHint:'استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج',total:'الإجمالي'});
 Object.assign(L.en,{inv:'Invoice',invNone:'No invoice',invNew:'+ New invoice',invNo:'Invoice no.',supplier:'Supplier',invPhoto:'Invoice photo',invAdd:'Add photo',invNeedCloud:'Uploading an invoice photo needs the cloud connection',invUp:'Uploading invoice photo…',invs:'Invoices',invItems:'Items received',unitPrice:'Unit price (optional)',invView:'View invoice',invLinked:'This receipt will be linked to the invoice',invHint:'Several products on one invoice? Pick the same invoice from the list for each product',total:'Total'});
 Object.assign(L.tr,{inv:'Fatura',invNone:'Faturasız',invNew:'+ Yeni fatura',invNo:'Fatura no',supplier:'Tedarikçi',invPhoto:'Fatura fotoğrafı',invAdd:'Fotoğraf ekle',invNeedCloud:'Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir',invUp:'Fatura fotoğrafı yükleniyor…',invs:'Faturalar',invItems:'Alınan ürünler',unitPrice:'Birim fiyat (isteğe bağlı)',invView:'Faturayı gör',invLinked:'Bu giriş faturaya bağlanacak',invHint:'Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin',total:'Toplam'});
-const APPV='5.7.5';
+const APPV='5.7.6';
 /* ===== invoices: photo in Supabase Storage (bucket "invoices"), linked to receipts ===== */
 let lastInv='';
 async function invBlob(file){const bmp=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.72))}
@@ -2726,7 +2726,6 @@ V.settings=el=>{
    <div class="row" style="margin-top:12px"><label class="btn" style="margin:0">${t('restore')} (.json)<input type="file" id="rf" accept=".json" hidden></label>
    <label class="btn" style="margin:0">${t('importOld')} (Excel)<input type="file" id="io" accept=".xlsx,.xls,.csv" hidden></label></div><p class="sub" style="font-size:13px;margin-top:8px">${t('importOldS')}</p></div>
   <div class="card"><h2>${t('openingT')}</h2><p class="sub">${t('openingS')}</p>${s.trackStart?`<p><span class="tag t-g">${t('opening')}: ${s.trackStart}</span></p>`:''}<label style="max-width:280px">${t('trackDate')}<input type="date" id="obd" value="${(()=>{const d=todayStr();return +d.slice(8)>=20?addDays(d.slice(0,8)+'28',5).slice(0,8)+'01':d})()}"></label><p class="sub" style="font-size:13px;margin:-6px 0 12px">${t('trackDateS')}</p><button class="btn p" id="obal">${t('openingBtn')}</button></div>
-  <div class="card"><h2 style="color:var(--red)">${t('reset')}</h2><p class="sub">${t('resetS')}</p><div class="row"><input id="rs" style="max-width:200px" autocapitalize="characters"><button class="btn d" id="rb">${t('reset')}</button></div></div>
   <p class="sub" style="text-align:center;font-size:12px;margin:6px 0 30px">Shopresso Stockroom · ${t('ver')} ${APPV}</p>`;
   $('#gf').onsubmit=e=>{e.preventDefault();Object.assign(s,{id:'main',shop:$('#g_shop').value.trim(),warnDays:num($('#g_w').value),autoLogout:num($('#g_al').value),dests:$('#g_d').value,cats:$('#g_c').value.split('\n').map(x=>x.trim()).filter(Boolean),ai:$('#g_ai').checked,waNum:$('#g_wa').value.replace(/\D/g,''),reportHour:Math.min(23,Math.max(0,num($('#g_rh').value)))});
     put('settings',s);logAudit('settings saved','');setLang($('#g_lang').value);toast(t('saved'))};
@@ -2744,9 +2743,7 @@ V.settings=el=>{
       put('moves',{ts,date:od,type:'in',open:true,mid:bt.mid,qty:bt.qty,note:t('opening'),uid:user?.id,uname:user?.name,parts:[[bt.id,bt.qty]]});n++}
     const now=start;
     Object.assign(s,{id:'main',trackStart:start});put('settings',s);logAudit('opening balance',n+' batches');toast(t('openingDone',{n}));render()};
-  $('#rb').onclick=()=>{if($('#rs').value.trim()!=='RESET')return toast(t('resetS'));
-    download(new Blob([JSON.stringify({app:'shopresso-stockroom',v:2,at:new Date().toISOString(),db:DB})],{type:'application/json'}),`shopresso-before-reset-${todayStr()}.json`);
-    ['materials','batches','moves'].forEach(c=>Object.keys(DB[c]).forEach(id=>del(c,id)));logAudit('stock reset','');toast(t('deleted'));render()};
+  /* 'clear stock data' was removed on the owner's request (Dec 2026): too dangerous for any user */
 };
 async function shrinkImage(file,max=300,q=.72){
   const url=URL.createObjectURL(file);
