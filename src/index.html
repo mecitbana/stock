@@ -2605,15 +2605,22 @@ V.movements=el=>{
   el.innerHTML=head(t('movements'),'',`<div class="row noprint"><button class="btn" id="xl">${t('expXlsx')}</button><button class="btn" onclick="window.print()">${t('print')}</button></div>`)+
   `<div class="card"><div class="row noprint" style="margin-bottom:12px"><input id="q" class="sp" placeholder="${t('search')}" value="${esc(st.q||'')}" style="flex:2 1 200px">
    <select id="ft" style="flex:1 1 140px"><option value="">${t('all')}</option>${Object.entries(L[lang].mt).map(([k,v])=>`<option value="${k}" ${st.type===k?'selected':''}>${v}</option>`).join('')}</select>
-   <input id="fm" type="month" value="${st.month||todayStr().slice(0,7)}" style="flex:1 1 150px"></div>
+   <select id="fmat" style="flex:2 1 200px"><option value="">${T3('كل الأصناف','All items','Tüm ürünler')}</option>${list('materials').filter(m=>m.cat!==PCAT).sort((a,b)=>mName(a).localeCompare(mName(b))).map(m=>`<option value="${m.id}" ${st.mid===m.id?'selected':''}>${esc(mName(m))}</option>`).join('')}</select>
+   <input id="fm" type="month" value="${st.month&&st.month!=='all'?st.month:(st.month==='all'?'':todayStr().slice(0,7))}" style="flex:1 1 150px">
+   <label class="chk" style="flex:0 0 auto;margin:0"><input type="checkbox" id="fall" ${st.month==='all'?'checked':''}> ${T3('كل الفترات','All periods','Tüm dönemler')}</label></div>
+   <div id="msum" class="sub" style="margin:-4px 0 10px"></div>
    <div class="scroll"><table class="stack"><thead><tr><th>${t('date')}</th><th>${t('material')}</th><th>${t('type')}</th><th class="n">${t('qty')}</th><th>${t('note')}</th><th>${t('by')}</th>${isAdmin()?'<th class="noprint"></th>':''}</tr></thead><tbody id="tb"></tbody></table></div>${isAdmin()?`<p class="sub noprint" style="font-size:13px;margin:10px 0 0">${t('undoHint')}</p>`:''}</div>`;
-  const draw=()=>{const q=(st.q||'').toLowerCase();const mo=st.month||todayStr().slice(0,7);
-    const mv=LM().filter(x=>x.date?.startsWith(mo)&&(!st.type||x.type===st.type)).map(x=>({...x,m:get('materials',x.mid)||DB.materials[x.mid]})).filter(x=>x.m&&(!q||x.mSearch(m).includes(q))).sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,500);
+  const draw=()=>{const q=(st.q||'').toLocaleLowerCase(lang==='tr'?'tr':undefined).toLowerCase();const mo=st.month||todayStr().slice(0,7);const all=mo==='all';
+    const mv=LM().filter(x=>(all||x.date?.startsWith(mo))&&(!st.type||x.type===st.type)&&(!st.mid||x.mid===st.mid)).map(x=>({...x,m:get('materials',x.mid)||DB.materials[x.mid]})).filter(x=>x.m&&(!q||mSearch(x.m).includes(q)||String(x.note||'').toLowerCase().includes(q)||String(x.uname||'').toLowerCase().includes(q))).sort((a,b)=>String(b.ts||b.date).localeCompare(String(a.ts||a.date))).slice(0,1000);
+    const ms=$('#msum');if(ms){if(st.mid){const m=get('materials',st.mid);let pin=0,pout=0;for(const x of mv){if(PLUS.includes(x.type))pin+=num(x.qty);else pout+=num(x.qty)}
+      const stock=list('batches').filter(b=>b.mid===st.mid).reduce((s,b)=>s+num(b.qty),0);
+      ms.innerHTML=`<b>${esc(mName(m))}</b> — ${T3('داخل','In','Giriş')}: <b>+${fmt(Math.round(pin*100)/100)}</b> · ${T3('خارج','Out','Çıkış')}: <b>−${fmt(Math.round(pout*100)/100)}</b> ${esc(m.unit||'')} · ${T3('الرصيد الحالي','Current stock','Mevcut stok')}: <b>${fmt(Math.round(stock*100)/100)} ${esc(m.unit||'')}</b> · ${mv.length} ${T3('حركة','moves','hareket')}`}else ms.innerHTML=''}
     const sign=x=>PLUS.includes(x.type)?'+':'−';
     $('#tb').innerHTML=mv.map(x=>`<tr><td style="white-space:nowrap">${x.date}</td><td><b>${esc(mName(x.m))}</b></td><td><span class="tag ${PLUS.includes(x.type)?'t-g':x.type==='waste'?'t-r':x.type==='staff'?'t-a':'t-m'}">${L[lang].mt[x.type]}</span></td><td class="n">${sign(x)}${fmt(x.qty)} ${esc(x.m.unit)}</td><td>${esc([x.dest,x.note].filter(Boolean).join(' · '))}${x.inv&&get('invoices',x.inv)?` <button class="btn sm" data-inv="${x.inv}" title="${t('invView')}">🧾</button>`:''}</td><td>${esc(x.uname||'')}</td>${isAdmin()?`<td class="noprint"><button class="btn sm" data-undo="${x.id}">↶ ${t('undo')}</button></td>`:''}</tr>`).join('')||`<tr><td colspan="7">${emptyH()}</td></tr>`;
     $('#tb').querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>invModal(b.dataset.inv));
     $('#tb').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{if(b.dataset.sure)return undoMove(b.dataset.undo);b.dataset.sure=1;b.classList.add('d');b.textContent=t('confirm')+'?';toast(t('undoQ'))})};
-  draw();$('#q').oninput=e=>{st.q=e.target.value;draw()};$('#ft').onchange=e=>{st.type=e.target.value;draw()};$('#fm').onchange=e=>{st.month=e.target.value;draw()};
+  draw();$('#q').oninput=e=>{st.q=e.target.value;draw()};$('#ft').onchange=e=>{st.type=e.target.value;draw()};$('#fm').onchange=e=>{st.month=e.target.value||'all';$('#fall').checked=st.month==='all';draw()};
+  $('#fmat').onchange=e=>{st.mid=e.target.value;draw()};$('#fall').onchange=e=>{st.month=e.target.checked?'all':todayStr().slice(0,7);$('#fm').value=e.target.checked?'':st.month;draw()};
   $('#xl').onclick=()=>exportXlsx();
 };
 
