@@ -904,7 +904,7 @@ Object.assign(L.tr, { trackDate: "Takip başlangıç tarihi", trackDateS: "Mevcu
 Object.assign(L.ar, { inv: "الفاتورة", invNone: "بدون فاتورة", invNew: "+ فاتورة جديدة", invNo: "رقم الفاتورة", supplier: "المورّد", invPhoto: "صورة الفاتورة", invAdd: "إضافة صورة", invNeedCloud: "رفع صورة الفاتورة يحتاج اتصالاً بالسحابة", invUp: "جارٍ رفع صورة الفاتورة…", invs: "الفواتير", invItems: "المنتجات المستلمة", unitPrice: "سعر الوحدة (اختياري)", invView: "عرض الفاتورة", invLinked: "سيُربط هذا الاستلام بالفاتورة", invHint: "استلمت عدة منتجات من نفس الفاتورة؟ اختر نفس الفاتورة من القائمة لكل منتج", total: "الإجمالي" });
 Object.assign(L.en, { inv: "Invoice", invNone: "No invoice", invNew: "+ New invoice", invNo: "Invoice no.", supplier: "Supplier", invPhoto: "Invoice photo", invAdd: "Add photo", invNeedCloud: "Uploading an invoice photo needs the cloud connection", invUp: "Uploading invoice photo…", invs: "Invoices", invItems: "Items received", unitPrice: "Unit price (optional)", invView: "View invoice", invLinked: "This receipt will be linked to the invoice", invHint: "Several products on one invoice? Pick the same invoice from the list for each product", total: "Total" });
 Object.assign(L.tr, { inv: "Fatura", invNone: "Faturasız", invNew: "+ Yeni fatura", invNo: "Fatura no", supplier: "Tedarikçi", invPhoto: "Fatura fotoğrafı", invAdd: "Fotoğraf ekle", invNeedCloud: "Fatura fotoğrafı yüklemek için bulut bağlantısı gerekir", invUp: "Fatura fotoğrafı yükleniyor…", invs: "Faturalar", invItems: "Alınan ürünler", unitPrice: "Birim fiyat (isteğe bağlı)", invView: "Faturayı gör", invLinked: "Bu giriş faturaya bağlanacak", invHint: "Bir faturada birden çok ürün mü var? Her ürün için aynı faturayı listeden seçin", total: "Toplam" });
-const APPV = "5.7.6";
+const APPV = "5.8.0";
 let lastInv = "";
 async function invBlob(file) {
   const bmp = await createImageBitmap(file);
@@ -1492,6 +1492,10 @@ const todayStr = () => {
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 10);
 };
+const addMonth = (m, n) => {
+  const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+};
 const addDays = (s, n) => {
   const d = /* @__PURE__ */ new Date(s + "T00:00:00");
   d.setDate(d.getDate() + n);
@@ -1550,7 +1554,7 @@ const t = (k, p) => {
   if (p) for (const x in p) s = s.replace("{" + x + "}", p[x]);
   return s;
 };
-const COLS = ["settings", "users", "materials", "batches", "moves", "audit", "reports", "invoices", "maps", "recipes", "prods", "xfers", "mrecipes"];
+const COLS = ["settings", "users", "materials", "batches", "moves", "audit", "reports", "invoices", "maps", "recipes", "prods", "xfers", "mrecipes", "counts"];
 let DB = lsGet("sr_db", null) || {};
 COLS.forEach((c) => DB[c] = DB[c] || {});
 let queue = lsGet("sr_queue", []);
@@ -4602,17 +4606,29 @@ function mrFlag(p) {
   const hi = p.kind === "ready" ? 0.7 : 0.45, lo = p.kind === "ready" ? 0.15 : 0.08;
   return p.okCost ? null : p.pct > hi ? ["r", T3("تكلفة عالية جداً — راجع الوصفة", "Very high cost — check the recipe", "Çok yüksek maliyet")] : p.pct < lo ? ["a", T3("تكلفة منخفضة جداً — هل الوصفة ناقصة؟", "Very low cost — recipe incomplete?", "Çok düşük maliyet")] : null;
 }
+function mrStockFig(m) {
+  const mv = LM().filter((x) => (x.date || "").slice(0, 7) === m);
+  const val = (x) => num(x.qty) * num(x.uc != null ? x.uc : matCost(x.mid));
+  const purchases = mv.filter((x) => x.type === "in" && !isOpening(x)).reduce((a, x) => a + val(x), 0) - mv.filter((x) => x.type === "ret").reduce((a, x) => a + val(x), 0);
+  const waste = mv.filter((x) => x.type === "waste").reduce((a, x) => a + val(x), 0), staff = mv.filter((x) => x.type === "staff").reduce((a, x) => a + val(x), 0);
+  const cnt = (k) => {
+    const r = get("counts", "cnt_" + k);
+    return r ? { month: k, date: r.date, storeValue: num(r.storeValue), barValue: num(r.barValue) } : null;
+  };
+  return { purchases: Math.round(purchases * 100) / 100, wasteCost: Math.round(waste * 100) / 100, staffCost: Math.round(staff * 100) / 100, countOpen: cnt(addMonth(m, -1)), countClose: cnt(m) };
+}
 function mrSendCogs(m, from, to, c) {
-  return salesApi("/cogs/" + m, { method: "PUT", body: JSON.stringify({
+  return salesApi("/cogs/" + m, { method: "PUT", body: JSON.stringify(__spreadProps(__spreadValues({
     estCost: c.est,
     revenue: c.rev,
     matchedRevenue: c.mrev,
     from,
-    to,
+    to
+  }, mrStockFig(m)), {
     byMaterial: c.byMaterial.map((x) => ({ name: x.name, qty: Math.round(x.qty * 100) / 100, ru: x.ru, stock: Math.round(x.stock * 1e3) / 1e3, unit: x.unit, cost: Math.round(x.cost * 100) / 100 })),
     byProduct: c.prods.map((p) => ({ name: p.name, sold: p.sold, amount: p.amount, unitCost: Math.round(p.unitCost * 100) / 100 })),
     unmatched: c.unmatched.slice(0, 200)
-  }) });
+  })) });
 }
 async function mrAutoCogs() {
   try {
@@ -6638,12 +6654,20 @@ V.count = (el) => {
   const ms = list("materials").sort(byCat);
   const c = vstate.c = vstate.c || {};
   let gc = null;
-  el.innerHTML = head(t("count"), t("countS")) + `<div class="card" style="background:var(--soft)">🏢 ${T3("المواد الخام مخزن واحد: اكتب الكمية الموجودة في المطبخ والكافيه معاً (المجموع). منتجات المطبخ تُعدّ في القسم المختار فقط.", "Raw materials are one stock: enter the quantity in the kitchen and the café together (the total). Kitchen products are counted for the selected place only.", "Hammadde tek stok: mutfak + kafe toplamını girin.")}</div><div class="card"><div class="scroll"><table class="stack"><thead><tr><th>${t("material")}</th><th class="n">${t("onHand")}</th><th>${t("counted")}</th><th class="n">${t("diff")}</th></tr></thead><tbody>
+  const td = todayStr();
+  const defM = +td.slice(8, 10) >= 20 ? td.slice(0, 7) : addMonth(td.slice(0, 7), -1);
+  const cm = vstate.cm = vstate.cm || defM;
+  const rec = get("counts", "cnt_" + cm);
+  const b = vstate.b = vstate.b || Object.fromEntries(Object.entries((rec == null ? void 0 : rec.items) || {}).filter(([, x]) => num(x.b) > 0).map(([id, x]) => [id, String(x.b)]));
+  const mopts = [addMonth(td.slice(0, 7), -1), td.slice(0, 7)].map((x) => `<option value="${x}" ${x === cm ? "selected" : ""}>${x}</option>`).join("");
+  el.innerHTML = head(t("count"), t("countS")) + `<div class="card" style="background:var(--soft)">🏢 ${T3("المواد الخام مخزن واحد: اكتب الكمية الموجودة في المطبخ والكافيه معاً (المجموع). منتجات المطبخ تُعدّ في القسم المختار فقط.", "Raw materials are one stock: enter the quantity in the kitchen and the café together (the total). Kitchen products are counted for the selected place only.", "Hammadde tek stok: mutfak + kafe toplamını girin.")}<br>🍸 ${T3("«في البار»: ما بقي في البار من المواد المسحوبة (علب مفتوحة أو غير مفتوحة) بوحدة المخزن — مثلاً 0.5 كيس. لا يغيّر رصيد المخزن، ويُحسب في قيمة المخزون آخر الشهر لحساب التكلفة الفعلية.", "«At the bar»: what is left at the bar of items already issued (opened or not), in the stock unit — e.g. 0.5 bag. It does not change the stockroom balance; it counts in the month-end stock value for the actual cost.", "«Barda»: bara çıkılmış malzemeden kalan (stok biriminde). Depo bakiyesini değiştirmez; ay sonu stok değerine girer.")}
+   <div class="row" style="margin-top:10px"><label style="margin:0">${T3("جرد نهاية شهر", "Month-end count for", "Ay sonu sayımı")} <select id="cm" style="width:auto">${mopts}</select></label>${rec ? `<small class="note">${T3("آخر حفظ", "Last saved", "Son kayıt")}: ${esc(rec.date)} · ${esc(rec.by || "")}</small>` : ""}</div></div>
+   <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>${t("material")}</th><th class="n">${t("onHand")}</th><th>${t("counted")}</th><th class="n">${t("diff")}</th><th>🍸 ${T3("في البار", "At the bar", "Barda")}</th></tr></thead><tbody>
    ${ms.map((m) => {
-    var _a;
-    return (m.cat !== gc ? (gc = m.cat, `<tr class="grp"><td colspan="4">${esc(catName(m.cat))}</td></tr>`) : "") + `<tr><td><div class="mat">${thumb(m)}<div><b>${esc(mName(m))}</b><small>${esc(catName(m.cat))}</small></div></div></td><td class="n">${fmt(onHand(m.id))} ${esc(m.unit)}</td><td><input type="number" step="any" inputmode="decimal" data-c="${m.id}" value="${(_a = c[m.id]) != null ? _a : ""}" style="max-width:140px"></td><td class="n" id="d_${m.id}"></td></tr>`;
+    var _a, _b;
+    return (m.cat !== gc ? (gc = m.cat, `<tr class="grp"><td colspan="5">${esc(catName(m.cat))}</td></tr>`) : "") + `<tr><td><div class="mat">${thumb(m)}<div><b>${esc(mName(m))}</b><small>${esc(catName(m.cat))}</small></div></div></td><td class="n">${fmt(onHand(m.id))} ${esc(m.unit)}</td><td><input type="number" step="any" inputmode="decimal" data-c="${m.id}" value="${(_a = c[m.id]) != null ? _a : ""}" style="max-width:140px"></td><td class="n" id="d_${m.id}"></td><td><input type="number" step="any" min="0" inputmode="decimal" data-b="${m.id}" value="${(_b = b[m.id]) != null ? _b : ""}" placeholder="${esc(m.unit || "")}" style="max-width:110px"></td></tr>`;
   }).join("")}</tbody></table></div>
-   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-go="home">${t("cancel")}</button><button class="btn p" id="ap">${t("applyCount")}</button></div></div>`;
+   <div class="row" style="margin-top:14px"><span class="note" id="cval"></span><span class="sp"></span><button class="btn" data-go="home">${t("cancel")}</button><button class="btn p" id="ap">${t("applyCount")}</button></div></div>`;
   const upd = (id) => {
     const v = c[id];
     const d = v === "" || v == null ? "" : num(v) - onHand(id);
@@ -6651,13 +6675,37 @@ V.count = (el) => {
     cell.textContent = d === "" ? "" : (d > 0 ? "+" : "") + fmt(d);
     cell.style.color = d < 0 ? "var(--red)" : d > 0 ? "var(--grn)" : "";
   };
+  const total = () => {
+    let sv = 0, bv = 0;
+    for (const m of ms) {
+      const q = c[m.id] === "" || c[m.id] == null ? onHand(m.id) : num(c[m.id]);
+      sv += Math.max(0, q) * matCost(m.id);
+      bv += num(b[m.id]) * matCost(m.id);
+    }
+    return { sv, bv };
+  };
+  const showV = () => {
+    const v = total();
+    $("#cval").textContent = `${T3("قيمة المخزن", "Stockroom value", "Depo değeri")}: ${fmt(Math.round(v.sv))} ₺ · ${T3("البار", "Bar", "Bar")}: ${fmt(Math.round(v.bv))} ₺`;
+  };
   el.querySelectorAll("[data-c]").forEach((i) => {
     upd(i.dataset.c);
     i.oninput = () => {
       c[i.dataset.c] = i.value;
       upd(i.dataset.c);
+      showV();
     };
   });
+  el.querySelectorAll("[data-b]").forEach((i) => i.oninput = () => {
+    b[i.dataset.b] = i.value;
+    showV();
+  });
+  showV();
+  $("#cm").onchange = (e) => {
+    vstate.cm = e.target.value;
+    vstate.b = null;
+    render();
+  };
   bindGo(el);
   $("#ap").onclick = () => {
     let n = 0;
@@ -6669,8 +6717,20 @@ V.count = (el) => {
       applyMove({ type: d > 0 ? "adjp" : "adjm", mid: id, qty: Math.abs(d), note: t("count") + " · " + t("corr"), exp: d > 0 && m.trackExp && m.shelf ? addDays(todayStr(), num(m.shelf)) : "" });
       n++;
     }
-    logAudit("stock count", n + " corrections");
+    const items = {};
+    let sv = 0, bv = 0;
+    for (const m of ms) {
+      const q = Math.max(0, onHand(m.id)), bq = Math.max(0, num(b[m.id])), uc = matCost(m.id);
+      if (q <= 1e-9 && bq <= 1e-9) continue;
+      items[m.id] = { s: Math.round(q * 1e4) / 1e4, b: Math.round(bq * 1e4) / 1e4, c: uc };
+      sv += q * uc;
+      bv += bq * uc;
+    }
+    put("counts", __spreadProps(__spreadValues({}, rec || {}), { id: "cnt_" + cm, month: cm, date: todayStr(), by: user == null ? void 0 : user.name, items, storeValue: Math.round(sv * 100) / 100, barValue: Math.round(bv * 100) / 100 }));
+    logAudit("stock count", `${cm}: ${n} corrections · bar ${Object.values(items).filter((x) => x.b > 0).length}`);
     toast(t("countDone", { n }));
+    lsSet("sr_cogs_day", null);
+    setTimeout(() => mrAutoCogs(), 1500);
     view = "inventory";
     vstate = {};
     render();
